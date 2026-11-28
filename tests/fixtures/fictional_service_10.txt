@@ -1,0 +1,59 @@
+# Extracted text of the fictional Tor Lawyer test PDF 'Tor_Lawyer_Service_Agreement_Test.pdf'
+# (10 numbered clauses; all names fictional). Pages separated by <<<PAGE>>>.
+FICTIONAL SAMPLE - NOT LEGAL ADVICE - NOT FOR SIGNING
+Page 1
+ SAMPLE SERVICE AGREEMENT
+ TOR LAWYER TEST DOCUMENT / SERVICES / FICTIONAL
+This fictional Service Agreement is made on 25 November 2026 in Dhaka, Bangladesh, between Lotus Retail Ltd.
+("Client"), located at 10 Central Avenue, Dhaka, Bangladesh, and BrightLayer Solutions ("Service Provider"),
+located at 7 Innovation Road, Dhaka, Bangladesh.
+The parties enter this agreement solely to test an AI contract intake and legal evidence retrieval platform.
+1. Services and Deliverables
+The Service Provider will maintain the Client website, update product listings, and provide monthly performance
+reports. The Client may request other digital services verbally. The agreement does not identify the specific number of
+monthly updates, acceptance criteria, or a method for confirming completed deliverables.
+2. Agreement Period
+Services will begin on 1 December 2026 and continue until 31 May 2027. The parties may renew the agreement by
+mutual written consent. No deadline for agreeing to renewal is specified.
+3. Service Fees and Payment
+The Client shall pay BDT 25,000 per month by bank transfer within five calendar days of receiving an invoice. A
+one-time setup fee of BDT 10,000 is payable before service begins. The Service Provider may keep all payments even
+if a paid service is not delivered. The agreement does not specify how disputed invoices will be resolved.
+4. Scope Changes and Additional Charges
+The Service Provider may increase monthly fees or change the scope of work by email without obtaining the Client's
+written acceptance. Extra charges will be determined after work is completed. The agreement does not specify an
+approval threshold or a fixed change-request process.
+5. Service Levels and Support
+The Service Provider will attempt to keep the website available and respond to support requests as resources permit.
+No guaranteed availability percentage, incident response time, restoration deadline, or remedy for extended downtime
+is provided.
+6. Confidentiality and Data Handling
+The Service Provider may access customer records and business reports for the purpose of maintaining the website.
+Both parties will keep confidential information private. The agreement does not state data retention periods, security
+controls, breach notification duties, or procedures for returning or deleting Client data.
+7. Ownership and Intellectual Property
+The Client owns its existing logos, text, and customer data. The agreement does not specify who owns newly created
+website code, graphics, or documentation after the Client pays for them. The Service Provider may reuse work
+products for other customers without describing any restrictions.
+8. Termination and Liability
+The Client must give 60 days written notice to terminate the agreement early. The Service Provider may stop providing
+services immediately for any late payment without a cure period. The Service Provider's total liability is limited to BDT
+25,000, but the agreement does not explain whether the limit applies to data loss, confidentiality breaches, or
+unfinished deliverables.
+
+<<<PAGE>>>
+FICTIONAL SAMPLE - NOT LEGAL ADVICE - NOT FOR SIGNING
+Page 2
+9. Dispute Resolution
+The parties will attempt good-faith negotiation for 15 days after a written complaint. If negotiations fail, the agreement
+does not identify the court, arbitration procedure, or governing law chosen by the parties.
+10. Signatures and Witnesses
+This Service Agreement is intended to be signed by authorized representatives of the Client and Service Provider. The
+representatives' names, signature dates, and witness details have not been completed.
+Client authorized representative: __________________________
+Service Provider authorized representative: _______________
+Witness 1: Not provided
+Witness 2: Not provided
+TEST NOTE: All organizations, people, addresses, and terms are fictional. Several clauses deliberately contain unclear, incomplete,
+or one-sided terms to test extraction, question generation, and evidence retrieval. The document is not a verified legal template.
+

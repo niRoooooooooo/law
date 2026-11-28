@@ -1,0 +1,56 @@
+# Extracted text of the fictional Tor Lawyer test PDF 'Tor_Lawyer_Employment_Agreement_Test.pdf'
+# (9 numbered clauses; all names fictional). Pages separated by <<<PAGE>>>.
+FICTIONAL SAMPLE - NOT LEGAL ADVICE - NOT FOR SIGNING
+Page 1
+ SAMPLE EMPLOYMENT AGREEMENT
+ TOR LAWYER TEST DOCUMENT / EMPLOYMENT / FICTIONAL
+This fictional Employment Agreement is made on 25 November 2026 in Dhaka, Bangladesh, between Riverbend
+Digital Services Ltd. ("Employer"), located at 18 Lake Road, Dhaka, Bangladesh, and Ms. Samira Rahman
+("Employee"), residing at 42 Green Street, Dhaka, Bangladesh.
+The parties agree to the following terms for the sole purpose of testing a document extraction and legal evidence
+retrieval system.
+1. Employment Role
+The Employer appoints the Employee as a Software Support Associate based in Dhaka. Duties include responding to
+technical support tickets, preparing service reports, and assisting with product testing. The Employer may assign any
+other duties without defining whether they fall within this role.
+2. Agreement Period and Probation
+Employment begins on 1 December 2026. The initial agreement continues until 30 November 2027. The first three
+months are probationary. The Employer may extend probation without specifying a maximum extension period or a
+written review process.
+3. Salary and Deductions
+The Employee will receive a gross monthly salary of BDT 38,000, payable by bank transfer on or before the 7th day of
+the following month. The Employer may deduct amounts for equipment damage or performance concerns at its sole
+discretion. The agreement does not explain the deduction calculation, approval procedure, or dispute process.
+4. Working Hours and Overtime
+Normal working hours are 9:00 AM to 6:00 PM, Saturday through Thursday, including a one-hour break. The Employee
+may be required to work additional hours during urgent projects. The agreement does not specify overtime
+compensation, maximum additional hours, or how extra hours will be recorded.
+5. Leave and Benefits
+The Employee may request leave with prior supervisor approval. The agreement does not state the number of paid
+annual leave days, sick leave entitlement, public holiday arrangements, or benefits applicable during probation.
+6. Confidentiality and Intellectual Property
+The Employee shall protect confidential customer information and company documents during and after employment.
+The Employer claims ownership of all software, writing, designs, and inventions created by the Employee during the
+employment period, including work created outside office hours. The agreement does not define exceptions for
+independent work.
+7. Termination and Notice
+The Employee must provide 45 days written notice before resigning. The Employer may terminate the agreement with
+7 days written notice without giving a reason. Final salary payment, unused leave settlement, and return of company
+property are not explained.
+8. Dispute Resolution
+Both parties will first try to settle disputes through discussion. If that fails, the Employer may select the forum for
+dispute resolution. The agreement does not name a specific court, authority, or agreed dispute resolution procedure.
+
+<<<PAGE>>>
+FICTIONAL SAMPLE - NOT LEGAL ADVICE - NOT FOR SIGNING
+Page 2
+9. Signatures and Witnesses
+This Agreement is intended to be signed by the Employer and Employee. Witness names, witness signatures, and the
+dates of signature have not yet been completed.
+Employer representative: ______________________________
+Employee: _________________________________________
+Witness 1: Not provided
+Witness 2: Not provided
+TEST NOTE: All organizations, people, addresses, and terms are fictional. Several clauses deliberately contain unclear, incomplete,
+or one-sided terms to test extraction, question generation, and evidence retrieval. The document is not a verified legal template.
+

@@ -1,0 +1,84 @@
+# REDACTED FIXTURE derived from a real uploaded agreement.
+# Names, places, companies, vehicle codes and identification numbers
+# were replaced; structure, wording and money amounts were kept.
+# Pages are separated by a line containing only <<<PAGE>>>.
+                                        MONTHLY CAR RENT AGREEMENT
+
+This Rent Agreement was made on the 1st May 2025 by Mr. Alpha. Bravo Charlie owner of Delta transport and
+echo, House No: 000, Foxtrot road, golf(2nd floor), Hotel no. 05, India juliet, Kilo, Dhaka-0000.
+Lima license No: MIKE/NOVEMBER/000000/2022, Mobile No: +0000000000000.
+                                        (First party)
+                                        AND
+
+Oscar Papa Quebec owner of Romeo rent-A-car, son of Sierra tango Quebec, Address- House No. 000/1, Road-
+Uniform, Victor whiskey, Victor.National ID : 0000000000, Lima license no: 00000, Mobile No.
++0000000000000
+                                        (Second Party)
+
+Details of the vehicle 01 :
+     1. Cars registration number : Dhaka Metro - Xray - 36-0000
+     2. Color : Silver
+     3. Model : 2015
+     4. Fuel type : Octane
+     5. Brand : Yankee
+     6. Engine number : 2ZULU-0000000
+     7. Chassis number : AMBER000-0000000
+Details of the vehicle 02 :
+     1. Cars registration number : Dhaka Metro - Birch - 19-0000
+     2. Color : Grey
+     3. Model : 2012
+     4. Fuel type : Octane
+     5. Brand : Yankee
+     6. Engine number : 3CEDAR-A000000
+     7. Chassis number : DUNE70-0000000
+The vehicles has been leased from second party to first party on a monthly basis according conditions given bellow:
+
+ Conditions of rent:
+     1. The rented vehicle Dhaka metro-Birch-19-0000 will be used by Ember Ltd in Fern grove.
+     2. The rented vehicle Dhaka metro-Xray-36-0000 will be used by Ember Ltd in Victor grove.
+     3. The first party will pay the monthly rented amount in the second party's bank account.
+Bank details:
+     1. Account name : Oscar Papa Quebec
+     2. Account number : 000000000000000
+     3. Routing number : 000000000
+     4. Bank name : Heath Bank PLC
+                                        Continued Page/02
+<<<PAGE>>>
+                                        Page/02
+Conditions of service:
+     1. If the driver changes, the second party has to inform the admin department immediately and provide NID,
+          Driving License.
+     2. The vehicle's documents need to be up to date and need to be serviced regularly. If not, the second party
+          has to accept any decision the first party takes.
+     3. If any accident or damage happens to the vehicles, the first party will not be responsible.
+     4. If the vehicles are not available for the duty the second party has to provide replacement.
+     5. Any party can cancel the agreement with a written notice. However, It needed to be informed 30 days
+          prior.
+     6. This agreement will be valid till 30th Jan 2026.
+
+                                        Rent Chart
+
+                   Details Dhaka Metro - Birch - 19-0000 Dhaka Metro - Xray - 36-0000
+
+ Monthly Rent 50,000 BDT 42,000 BDT
+
+ CNG Per KM 9.50 BDT 8.50 BDT
+
+ Octane Per KM 10.50 BDT 9.50 BDT
+
+ Starting Fuel 1300 BDT (10 LITER) 1300 BDT (10 LITER)
+
+ Tour allowance 500 BDT 500 BDT
+
+In WITNESS WHEREOF the First party and the Second party have signed the agreement with sound
+health and sound mental condition. In presence of witness mentioned below on the date 01-05-2025.
+
+First Party : Second Party :
+
+Mr. Alpha. Bravo Charlie Mr. Oscar Papa Quebec
+
+Signature: Signature:
+
+WITNESSES:-
+
+     1. 2.

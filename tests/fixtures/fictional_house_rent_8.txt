@@ -1,0 +1,32 @@
+# Extracted text of the fictional Tor Lawyer test PDF 'Tor_Lawyer_Test_House_Rent_Agreement.pdf'
+# (8 numbered clauses; all names fictional). Pages separated by <<<PAGE>>>.
+SAMPLE HOUSE RENT AGREEMENT
+ TOR LAWYER | FICTIONAL TEST DOCUMENT - NOT FOR SIGNING
+This fictional agreement is between Mr. Arif Hasan (Landlord) and Ms. Nila Rahman (Tenant). The Tenant will
+rent a residential apartment in Dhaka, Bangladesh. This sample is intended only for testing the Tor Lawyer
+upload and AI intake features.
+1. Premises
+The rented premises is Apartment 3B, a fictional two-bedroom apartment in Dhaka, Bangladesh. The premises
+will be used only for residential purposes.
+2. Agreement Period
+The tenancy begins on 1 December 2026 and ends on 30 November 2027. The total term is 12 months.
+3. Monthly Rent
+The Tenant shall pay monthly rent of BDT 15,000 by the 5th day of each month through bank transfer. The
+Landlord will provide payment confirmation.
+4. Security Deposit
+The Tenant shall pay a security deposit of BDT 30,000 before moving in. This agreement does not specify when
+the deposit must be returned.
+5. Utilities
+The Tenant is responsible for electricity and internet charges. Water and building service charges are not
+specified in this agreement.
+6. Repairs and Maintenance
+The Tenant must keep the apartment clean. The Landlord is responsible for major structural repairs.
+Responsibility for minor plumbing repairs is not specified.
+7. Early Termination
+Either party may end this agreement by giving 30 days written notice to the other party.
+8. Signatures and Witnesses
+The agreement is to be signed by the Landlord and Tenant. Witness names and signatures have not been
+included in this sample.
+TEST NOTE: All names and terms above are fictional. This document deliberately leaves some details unclear so Tor Lawyer can
+generate clarification questions. It is not legal advice and is not a verified legal template.
+

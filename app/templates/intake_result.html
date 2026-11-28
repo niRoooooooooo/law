@@ -13,6 +13,17 @@
             Legal analysis is not active yet.
         </div>
 
+        {% if recovery and recovery.incomplete %}
+        <div class="alert alert-danger" id="extraction-incomplete">
+            <strong>Extraction incomplete.</strong>
+            {{ recovery.message }}
+        </div>
+        {% elif recovery and recovery.source == "segmentation" %}
+        <div class="alert alert-secondary small" id="clause-recovery">
+            {{ recovery.message }}
+        </div>
+        {% endif %}
+
         <div class="card p-4 mb-3">
             <h4>Agreement Information</h4>
 
@@ -55,6 +66,9 @@
                     <h6>
                         {{ loop.index }}.
                         {{ clause.title }}
+                        {% if recovery and recovery.clause_pages[loop.index0] %}
+                            <small class="text-muted">(page {{ recovery.clause_pages[loop.index0] }})</small>
+                        {% endif %}
                     </h6>
                     <p class="agreement-text">{{ clause.exact_text }}</p>
                 </div>
@@ -62,6 +76,32 @@
                 <p>No matching clauses found.</p>
             {% endfor %}
         </div>
+
+        {% if recovery and recovery.details %}
+        <div class="card p-4 mb-3" id="document-details">
+            <h4>Other Document Details</h4>
+            <p class="small text-muted mb-2">
+                Parts of the document that are not contractual clauses
+                (shown as written, for reference).
+            </p>
+            {% for block in recovery.details if block.kind != "page_marker" %}
+                <details class="border-bottom py-2">
+                    <summary>
+                        {% if block.label %}{{ block.label }}
+                        {% elif block.kind == "preamble" %}Parties and introduction
+                        {% elif block.kind == "signatures" %}Signatures and witnesses
+                        {% elif block.kind == "table" %}Table
+                        {% elif block.kind == "attributes" %}Listed details
+                        {% else %}Other text{% endif %}
+                        <span class="badge bg-light text-dark border">{{ block.kind }}</span>
+                        {% if block.page %}<small class="text-muted">(page {{ block.page }})</small>{% endif %}
+                    </summary>
+                    <div class="agreement-text small mt-2">{% for line in block.lines %}{{ line }}
+{% endfor %}</div>
+                </details>
+            {% endfor %}
+        </div>
+        {% endif %}
 
         <div class="card p-4 mb-3">
             <h4>Clarification Questions</h4>

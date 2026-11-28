@@ -15,8 +15,10 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.config import templates
 from app.agents.intake import run_intake_agent
-from app.services.document_parser import extract_document_text
+from app.services.document_parser import extract_document_text_and_pages
 from app.services.ai_limits import LimiterBusy
+from app.services.clause_recovery import recover_clauses
+from app.services.clause_segmentation import segment_agreement
 from app.services.evidence_retrieval import (
     retrieval_mode_from_env,
     retrieve_clause_evidence_safely,
@@ -61,6 +63,7 @@ async def analyze_agreement(
 ):
     # Receive pasted agreement text
     text = agreement_text.strip()
+    pages = None   # per-page text for PDFs (page references)
 
     if agreement_type not in VALID_TYPES:
         return show_error(
@@ -102,8 +105,8 @@ async def analyze_agreement(
             )
 
         try:
-            text = await run_in_threadpool(
-                extract_document_text,
+            text, pages = await run_in_threadpool(
+                extract_document_text_and_pages,
                 file_bytes,
                 extension
             )
@@ -168,6 +171,19 @@ async def analyze_agreement(
             status_code=503
         )
 
+    # Phase F2: deterministic clause recovery when Agent 1's extraction
+    # is incomplete (no model call; never invents text). A failure here
+    # keeps Agent 1's result exactly as it was.
+    recovery = None
+    try:
+        segmentation = await run_in_threadpool(
+            segment_agreement, text, pages
+        )
+        analysis, recovery = recover_clauses(analysis, text, segmentation)
+    except Exception:
+        # No document content in logs
+        logger.error("Clause recovery failed; Agent 1 result kept.")
+
     # Phase 2R: legal evidence retrieval (search results only).
     # Runs after Agent 1 succeeded and outside the inference slot
     # (no Ollama call). Never raises: a failure leaves Agent 1's
@@ -186,6 +202,7 @@ async def analyze_agreement(
         context={
             "analysis": analysis,
             "character_count": len(text),
-            "evidence": evidence
+            "evidence": evidence,
+            "recovery": recovery
         }
     )
