@@ -17,6 +17,10 @@ from app.config import templates
 from app.agents.intake import run_intake_agent
 from app.services.document_parser import extract_document_text
 from app.services.ai_limits import LimiterBusy
+from app.services.evidence_retrieval import (
+    retrieval_mode_from_env,
+    retrieve_clause_evidence_safely,
+)
 from app.security import AI_BUSY_MESSAGE, AI_BUSY_RETRY_SECONDS
 
 
@@ -164,12 +168,24 @@ async def analyze_agreement(
             status_code=503
         )
 
+    # Phase 2R: legal evidence retrieval (search results only).
+    # Runs after Agent 1 succeeded and outside the inference slot
+    # (no Ollama call). Never raises: a failure leaves Agent 1's
+    # results intact and shows a short notice instead.
+    evidence = await run_in_threadpool(
+        retrieve_clause_evidence_safely,
+        analysis,
+        text,
+        mode=retrieval_mode_from_env()
+    )
+
     # Return results to HTML
     return templates.TemplateResponse(
         request=request,
         name="intake_result.html",
         context={
             "analysis": analysis,
-            "character_count": len(text)
+            "character_count": len(text),
+            "evidence": evidence
         }
     )

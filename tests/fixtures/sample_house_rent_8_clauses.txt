@@ -1,0 +1,27 @@
+FICTIONAL HOUSE RENT AGREEMENT (TEST SAMPLE - NOT A REAL AGREEMENT)
+
+1. Parties
+This agreement is made between Landlord Rahim Uddin, the owner, and Tenant Karim Hossain, the occupant.
+
+2. Premises
+The landlord lets the residential flat at House 12, Road 5, Dhanmondi, Dhaka, Bangladesh to the tenant for family residence only.
+
+3. Term
+The tenancy starts on 1 January 2027 and continues for a period of twelve months. Renewal requires a new written agreement.
+
+4. Rent and Payment
+The tenant shall pay monthly rent of 25,000 taka on or before the fifth day of each month by bank transfer. The landlord shall issue a receipt for every payment. The landlord may increase the rent at any time at his sole discretion.
+
+5. Security Deposit
+The tenant shall pay a security deposit equal to three months of rent. The landlord may keep the entire deposit at the end of the tenancy for any reason. The deposit return date is not specified.
+
+6. Utilities
+Electricity, gas and water bills are not included in the rent and shall be paid by the tenant according to the meter readings. Shared building service charges are not stated.
+
+7. Repairs and Maintenance
+The tenant shall keep the flat clean and shall repair any minor damage caused by the tenant, family members or guests. The tenant shall also be responsible for every repair of any kind, including major structural defects, roof leaks, failures of the built-in water plumbing and electrical wiring, whether or not the tenant caused the problem. The landlord shall have no duty to respond to repair requests within any particular time, and the tenant shall not withhold rent while waiting for repairs. Any repair costs above 10,000 taka shall be shared only if the landlord agrees in writing.
+
+8. Termination and Notice
+Either party may terminate this agreement by giving written notice. The notice period for termination by the tenant is not specified. The landlord may require the tenant to vacate the flat with seven days' notice.
+
+TEST NOTE: This fictional sample was written for Tor Lawyer Phase 2R testing.
