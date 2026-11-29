@@ -19,11 +19,11 @@ Log lines contain counts only, never document content.
 """
 
 import logging
-import re
 from dataclasses import dataclass, field
 
 from app.agents.intake import extract_numbered_clauses
 from app.schemas.intake import ExtractedClause, IntakeResult
+from app.services.clarification import build_questions
 from app.services.clause_segmentation import (
     DetailBlock,
     SegmentationResult,
@@ -31,16 +31,6 @@ from app.services.clause_segmentation import (
 
 
 logger = logging.getLogger(__name__)
-
-# Same missing-information rule and wording as Agent 1
-_MISSING = re.compile(
-    r"\b(not specified|not included|not stated|does not specify|"
-    r"have not been included|has not been included|missing)\b",
-    re.IGNORECASE,
-)
-_MISSING_QUESTION = re.compile(
-    r"^Could you clarify the missing details in the '.*' clause\?$"
-)
 
 
 @dataclass
@@ -57,14 +47,6 @@ class RecoveryReport:
 
 def _titles(clauses) -> list[str]:
     return [" ".join(c.title.split()).casefold() for c in clauses]
-
-
-def _missing_questions(clauses: list[ExtractedClause]) -> list[str]:
-    return [
-        f"Could you clarify the missing details in the '{c.title}' clause?"
-        for c in clauses
-        if _MISSING.search(c.exact_text)
-    ]
 
 
 def recover_clauses(
@@ -103,13 +85,16 @@ def recover_clauses(
         clauses = [
             ExtractedClause(title=c.title, exact_text=c.text) for c in segmented
         ]
-        kept_questions = [
-            q for q in intake.clarification_questions
-            if not _MISSING_QUESTION.match(q)
-        ]
-        questions = kept_questions + [
-            q for q in _missing_questions(clauses) if q not in kept_questions
-        ]
+        # Same source-grounded rules as Agent 1, re-attached to the
+        # recovered clause titles
+        questions = build_questions(
+            clauses,
+            agreement_text,
+            list(intake.clarification_questions),
+            user_role=intake.user_role,
+            parties=intake.parties,
+            previous_titles={c.title for c in intake.clauses},
+        )
         updated = intake.model_copy(update={
             "clauses": clauses,
             "clarification_questions": questions,

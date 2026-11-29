@@ -83,4 +83,6 @@ def test_browser_textarea_crlf_end_to_end(monkeypatch):
     assert response.status_code == 200
     assert "No matching clauses found" not in response.text
     assert "The tenant shall pay rent of 10,000 taka monthly." in response.text
-    assert "missing details in the &#39;Deposit&#39; clause" in response.text
+    # F2.1: source-grounded question naming the clause and quoting the gap
+    assert "Deposit: The agreement says: &#34;The security deposit amount is not specified.&#34;" in response.text
+    assert "missing details in the" not in response.text

@@ -212,7 +212,9 @@ def test_agent1_text_analysis(fake_qwen):
     assert "<strong>Language:</strong>\n                en" in page
     # Role and missing-information questions added
     assert "Which party do you represent" in page
-    assert "missing details in the &#39;Deposit&#39; clause" in page
+    # F2.1: source-grounded question naming the clause and quoting the gap
+    assert "Deposit: The agreement says: &#34;The security deposit amount is not specified.&#34;" in page
+    assert "missing details in the" not in page
 
 
 def test_agent1_document_analysis(fake_qwen):

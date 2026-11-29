@@ -74,6 +74,36 @@ _CLAUSE_HEADING = re.compile(
 )
 _TEST_FOOTER = re.compile(r"(?im)^\s*TEST NOTE:")
 
+# F2.1: non-substantive legal-source text. Text before a source's
+# first heading ("Document introduction": title page, source ID,
+# disclaimers) is not a provision, and page headers / footers /
+# disclaimer lines inside a section are not part of the provision.
+NON_PROVISION_HEADINGS = frozenset({"document introduction"})
+_PAGE_MARKER = re.compile(
+    r"^(page\s*\d+(\s*(of|/)\s*\d+)?|.{0,60}\|\s*page\s*\d+|"
+    r"\d+\s*/\s*\d+|-\s*\d+\s*-)$",
+    re.IGNORECASE,
+)
+_DISCLAIMER_LINE = re.compile(
+    r"\bnot legal advice\b|\bfictional demo\b|\bsimulation only\b",
+    re.IGNORECASE,
+)
+BOILERPLATE_MAX_WORDS = 12
+
+# F2.1: words the clause expressly excludes ("rent ... excluding
+# electricity and water charge") say what the clause is NOT about,
+# so they are not used as search terms for it
+_EXCLUDED_PHRASE = re.compile(
+    r"\b(excluding|except(\s+for)?|exclusive\s+of|other\s+than|"
+    r"not\s+including|apart\s+from)\b[^.;:\n]*",
+    re.IGNORECASE,
+)
+
+# F2.1: a section that is clearly another clause's best match is not
+# repeated as a weaker, secondary result for this clause (a clause's
+# own best match is always kept)
+OWNED_BY_OTHER_RATIO = 1.5
+
 _TOKEN = re.compile(r"[\wঀ-৿]+")
 _SUBSECTION = re.compile(r"(?m)^[ \t]*\(\d{1,2}\)")
 _SENTENCE_END = re.compile(r"(?<=[.!?।])\s+")
@@ -97,7 +127,10 @@ said such also etc made make makes whereas
 # clause towards the same section.
 _TERMINOLOGY = {
     "deposit": ["security", "deposit", "refund", "return", "deduction"],
-    "advance": ["advance", "security", "deposit"],
+    # F2.1: no "advance" entry. "Advance" alone means neither a
+    # security deposit nor rent: an advance adjusted against rent is
+    # prepaid rent, a refundable one is a deposit. The clause's own
+    # words decide (previously "advance" -> security, deposit).
     "party": ["parties", "identify", "names"],
     "termination": ["termination", "notice", "vacate", "eviction"],
     "premises": ["premises", "property", "address"],
@@ -135,13 +168,36 @@ _TERMINOLOGY = {
     "fee": ["fee", "payment", "invoice"],
 }
 
+# F2.1: all 64 districts of Bangladesh (English spellings, with common
+# alternatives). Before F2.1 only 15 places were listed, so an
+# agreement naming e.g. Noakhali was reported as naming no place.
+_BD_DISTRICTS = (
+    "bagerhat", "bandarban", "barguna", "barishal", "barisal", "bhola",
+    "bogura", "bogra", "brahmanbaria", "chandpur", "chapai nawabganj",
+    "chapainawabganj", "chattogram", "chatogram", "chittagong",
+    "chuadanga", "cox's bazar", "cox’s bazar", "coxs bazar",
+    "cumilla", "comilla", "dhaka", "dinajpur", "faridpur", "feni",
+    "gaibandha", "gazipur", "gopalganj", "habiganj", "hobiganj",
+    "jamalpur", "jashore", "jessore", "jhalokathi", "jhalokati",
+    "jhalakathi", "jhenaidah", "joypurhat", "jaipurhat", "khagrachhari",
+    "khagrachari", "khulna", "kishoreganj", "kishorganj", "kurigram",
+    "kushtia", "lakshmipur", "laxmipur", "lalmonirhat", "madaripur",
+    "magura", "manikganj", "meherpur", "moulvibazar", "maulvibazar",
+    "munshiganj", "mymensingh", "naogaon", "narail", "narayanganj",
+    "narsingdi", "netrokona", "netrakona", "nilphamari", "noakhali",
+    "pabna", "panchagarh", "patuakhali", "pirojpur", "rajbari",
+    "rajshahi", "rangamati", "rangpur", "satkhira", "shariatpur",
+    "sherpur", "sirajganj", "sunamganj", "sylhet", "tangail",
+    "thakurgaon",
+)
+
 _JURISDICTION_PATTERNS = {
     "BD": [
-        r"\bbangladesh\b", "বাংলাদেশ",
-        r"\bdhaka\b", "ঢাকা", r"\bchatt?ogram\b",
-        r"\bchittagong\b", r"\bsylhet\b", r"\bkhulna\b", r"\brajshahi\b",
-        r"\bbarishal\b", r"\bbarisal\b", r"\brangpur\b", r"\bmymensingh\b",
-        r"\bgazipur\b", r"\bnarayanganj\b", r"\bcomilla\b", r"\bcumilla\b",
+        r"\bbangladesh\b", "বাংলাদেশ", "ঢাকা", "নোয়াখালী",
+        "চট্টগ্রাম", "খুলনা", "রাজশাহী", "সিলেট", "বরিশাল", "রংপুর",
+        "ময়মনসিংহ",
+        *(r"\b" + r"\s+".join(map(re.escape, name.split())) + r"\b"
+          for name in _BD_DISTRICTS),
     ],
     "IN": [r"\bindia\b", r"\bkolkata\b", r"\bmumbai\b", r"\bdelhi\b"],
     "GB": [r"\bunited kingdom\b", r"\bengland\b", r"\blondon\b"],
@@ -333,8 +389,53 @@ def _source_label(document, jurisdiction_confirmed: bool) -> str:
 # Excerpts
 # ------------------------------------------
 
-def _units(content: str) -> list[tuple[int, int]]:
-    """Subsections '(1) ...' if present, otherwise sentences."""
+def _norm_line(line: str) -> str:
+    return _normalise_space(line).casefold()
+
+
+def _document_boilerplate(sections) -> frozenset[str]:
+    """Short lines repeated in two or more sections of one source
+    (running page headers / footers)."""
+    seen = Counter()
+    for section in sections:
+        seen.update({
+            _norm_line(line) for line in section["content"].splitlines()
+            if line.strip()
+            and len(line.split()) <= BOILERPLATE_MAX_WORDS
+        })
+    return frozenset(line for line, n in seen.items() if n >= 2)
+
+
+def _is_boilerplate(line: str, repeated: frozenset[str] = frozenset()) -> bool:
+    text = _normalise_space(line)
+    if not text or len(text.split()) > BOILERPLATE_MAX_WORDS:
+        return False
+    return (
+        text.casefold() in repeated
+        or bool(_PAGE_MARKER.match(text))
+        or bool(_DISCLAIMER_LINE.search(text))
+    )
+
+
+def _boilerplate_spans(content: str, repeated=frozenset()) -> list[tuple[int, int]]:
+    spans, position = [], 0
+    for line in content.splitlines(keepends=True):
+        if _is_boilerplate(line, repeated):
+            spans.append((position, position + len(line)))
+        position += len(line)
+    return spans
+
+
+def _substantive_text(content: str, repeated=frozenset()) -> str:
+    return "".join(
+        line for line in content.splitlines(keepends=True)
+        if not _is_boilerplate(line, repeated)
+    )
+
+
+def _units(content: str, skip=()) -> list[tuple[int, int]]:
+    """Subsections '(1) ...' if present, otherwise sentences, with
+    the `skip` spans (boilerplate lines) cut out."""
     starts = [m.start() for m in _SUBSECTION.finditer(content)]
 
     if len(starts) < 2:
@@ -345,15 +446,32 @@ def _units(content: str) -> list[tuple[int, int]]:
 
     starts = sorted(set(starts))
     ends = starts[1:] + [len(content)]
-    return [(s, e) for s, e in zip(starts, ends) if content[s:e].strip()]
+    units = []
+    for start, end in zip(starts, ends):
+        pieces = [(start, end)]
+        for cut_start, cut_end in skip:
+            next_pieces = []
+            for s, e in pieces:
+                if cut_end <= s or cut_start >= e:
+                    next_pieces.append((s, e))
+                    continue
+                if s < cut_start:
+                    next_pieces.append((s, cut_start))
+                if cut_end < e:
+                    next_pieces.append((cut_end, e))
+            pieces = next_pieces
+        units.extend(p for p in pieces if content[p[0]:p[1]].strip())
+    return units
 
 
-def _excerpt(content: str, weights: dict[str, float]) -> str:
+def _excerpt(content: str, weights: dict[str, float], skip=()) -> str:
 
-    if len(content.strip()) <= MAX_EXCERPT_CHARS:
+    if not skip and len(content.strip()) <= MAX_EXCERPT_CHARS:
         return content.strip()
 
-    units = _units(content)
+    units = _units(content, skip)
+    if not units:
+        return ""
 
     def unit_score(span):
         terms = set(_terms(content[span[0]:span[1]]))
@@ -369,6 +487,12 @@ def _excerpt(content: str, weights: dict[str, float]) -> str:
         grown = False
         for neighbour in (right, left):
             if 0 <= neighbour < len(units) and scores[neighbour] > 0:
+                gap = (
+                    content[end:units[neighbour][0]] if neighbour == right
+                    else content[units[neighbour][1]:start]
+                )
+                if gap.strip():
+                    continue   # never bridge over a skipped line
                 s = min(start, units[neighbour][0])
                 e = max(end, units[neighbour][1])
                 if len(content[s:e].strip()) <= MAX_EXCERPT_CHARS:
@@ -397,7 +521,7 @@ def _excerpt(content: str, weights: dict[str, float]) -> str:
 
 def _build_queries(title: str, text: str):
     title_terms = _unique(_terms(title))
-    content_terms = _unique(_terms(text))
+    content_terms = _unique(_terms(_EXCLUDED_PHRASE.sub(" ", text)))
 
     expansions = []
     for term in title_terms:
@@ -507,19 +631,26 @@ def retrieve_clause_evidence(
     corpus = []  # (document, section_index, section, term Counter)
     for doc in sorted(eligible, key=lambda d: d.document_id):
         data = repo.get_document(doc.document_id)
+        repeated = _document_boilerplate(data["sections"])
         for index, section in enumerate(data["sections"]):
+            if _norm_line(section["heading"]) in NON_PROVISION_HEADINGS:
+                continue
+            skip = tuple(_boilerplate_spans(section["content"], repeated))
+            substantive = _substantive_text(section["content"], repeated)
+            if not _terms(substantive):
+                continue
             heading_terms = _terms(section["heading"])
             # Heading words count double: they describe the section
-            counts = Counter(_terms(section["content"]) + heading_terms * 2)
-            corpus.append((doc, index, section, counts))
+            counts = Counter(_terms(substantive) + heading_terms * 2)
+            corpus.append((doc, index, section, counts, skip))
 
     total = len(corpus)
     avg_len = (
-        sum(sum(c.values()) for *_, c in corpus) / total if total else 0
+        sum(sum(entry[3].values()) for entry in corpus) / total if total else 0
     )
     doc_freq = Counter()
-    for *_, counts in corpus:
-        doc_freq.update(counts.keys())
+    for entry in corpus:
+        doc_freq.update(entry[3].keys())
 
     def bm25(weights, counts):
         length = sum(counts.values()) or 1
@@ -540,7 +671,7 @@ def retrieve_clause_evidence(
         df = doc_freq[term]
         return math.log(1 + (total - df + 0.5) / (df + 0.5))
 
-    def focus_factor(section, matched, weights, focus):
+    def focus_factor(section, matched, weights, focus, skip=()):
         """
         Share of the matched title-derived weight found together in
         the best single subsection (heading terms count for every
@@ -556,15 +687,41 @@ def retrieve_clause_evidence(
         content = section["content"]
         best = 0.0
 
-        for start, end in _units(content) or [(0, len(content))]:
+        for start, end in _units(content, skip) or [(0, len(content))]:
             present = set(_terms(content[start:end])) | heading_terms
             best = max(best, sum(v for t, v in wanted.items() if t in present))
 
         return FOCUS_FLOOR + (1 - FOCUS_FLOOR) * (best / total_weight)
 
+    def score_sections(weights, focus):
+        scored = []
+        for doc, index, section, counts, skip in corpus:
+            score, matched = bm25(weights, counts)
+            if score > 0:
+                score *= focus_factor(section, matched, weights, focus, skip)
+                scored.append((score, matched, doc, index, section, skip))
+        scored.sort(key=lambda r: (-r[0], r[2].document_id, r[3]))
+        return scored
+
     # 4. Per clause
     clause_results = []
     full_texts = _full_clause_texts(intake, agreement_text)
+
+    # Each clause's best-matching section (for OWNED_BY_OTHER_RATIO)
+    ranked: dict[int, tuple] = {}
+    primary: dict[tuple, tuple[int, float]] = {}
+    for number, (clause, (full_text, _source)) in enumerate(
+        zip(intake.clauses, full_texts), start=1
+    ):
+        if not corpus or not _terms(clause.title + " " + full_text):
+            continue
+        queries, weights, focus = _build_queries(clause.title, full_text)
+        scored = score_sections(weights, focus)
+        ranked[number] = (queries, weights, focus, scored)
+        if scored and scored[0][0] >= MIN_SCORE:
+            key = (scored[0][2].document_id, scored[0][3])
+            if key not in primary or scored[0][0] > primary[key][1]:
+                primary[key] = (number, scored[0][0])
 
     for number, (clause, (full_text, text_source)) in enumerate(
         zip(intake.clauses, full_texts), start=1
@@ -583,7 +740,11 @@ def retrieve_clause_evidence(
             ))
             continue
 
-        queries, weights, focus = _build_queries(clause.title, full_text)
+        if number in ranked:
+            queries, weights, focus, scored = ranked[number]
+        else:
+            queries, weights, focus = _build_queries(clause.title, full_text)
+            scored = []
 
         if not corpus:
             clause_results.append(ClauseEvidence(
@@ -594,25 +755,23 @@ def retrieve_clause_evidence(
             ))
             continue
 
-        scored = []
-        for doc, index, section, counts in corpus:
-            score, matched = bm25(weights, counts)
-            if score > 0:
-                score *= focus_factor(section, matched, weights, focus)
-                scored.append((score, matched, doc, index, section))
-
-        scored.sort(key=lambda r: (-r[0], r[2].document_id, r[3]))
         top = scored[0][0] if scored else 0.0
 
         items: list[EvidenceItem] = []
         seen_text: set[str] = set()
 
-        for score, matched, doc, index, section in scored:
+        for score, matched, doc, index, section, skip in scored:
             if len(items) >= per_clause_limit:
                 break
             if score < MIN_SCORE or score < MIN_RELATIVE_SCORE * top:
                 break  # sorted: everything after is weaker
             if len(matched) < MIN_DISTINCT_TERMS:
+                continue
+            owner = primary.get((doc.document_id, index))
+            if (
+                items and owner and owner[0] != number
+                and owner[1] >= OWNED_BY_OTHER_RATIO * score
+            ):
                 continue
             # Terminology expansions can boost, but never be the only
             # link: at least one word must come from the clause itself
@@ -630,9 +789,9 @@ def retrieve_clause_evidence(
             seen_text.add(fingerprint)
 
             content = section["content"]
-            excerpt = _excerpt(content, weights)
+            excerpt = _excerpt(content, weights, skip)
 
-            if excerpt not in content:  # invariant; never show altered text
+            if not excerpt or excerpt not in content:  # invariant; never show altered text
                 logger.error("Excerpt was not a substring; skipped.")
                 continue
 
@@ -717,8 +876,9 @@ def retrieve_clause_evidence_safely(
     """
     try:
         return retrieve_clause_evidence(intake, agreement_text, **kwargs)
-    except Exception:
-        logger.exception("Legal evidence retrieval failed")
+    except Exception as error:
+        # Type only: messages may quote agreement text
+        logger.error("Legal evidence retrieval failed (%s)", type(error).__name__)
         return EvidenceReport(
             mode=kwargs.get("mode", "verified"),
             agreement_type=intake.agreement_type,

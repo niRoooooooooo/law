@@ -3,6 +3,8 @@
 import re
 
 from app.schemas.intake import ExtractedClause
+from app.services.agreement_classifier import classify_agreement
+from app.services.clarification import build_questions
 from app.services.llm_client import analyze_with_qwen
 
 
@@ -144,52 +146,25 @@ async def run_intake_agent(
         agreement_text
     )
 
-    # STEP 5: Generate clarification questions
-    questions = list(result.clarification_questions)
+    # STEP 5: Agreement type from the document's own words
+    # (F2.1: the model's answer depended on the form's type hint)
+    result.agreement_type, type_basis = classify_agreement(
+        agreement_text,
+        result.agreement_type
+    )
 
-    # Ask about the user's role
-    if result.user_role == "unknown":
+    # STEP 6: Source-grounded clarification questions
+    # (F2.1: Qwen questions are kept only for gaps the document
+    # itself states; identifiers are never repeated)
+    result.clarification_questions = build_questions(
+        result.clauses,
+        agreement_text,
+        list(result.clarification_questions),
+        user_role=result.user_role,
+        parties=result.parties
+    )
 
-        role_question = (
-            "Which party do you represent "
-            "in this agreement?"
-        )
-
-        if not any(
-            "represent" in q.lower()
-            or "your role" in q.lower()
-            for q in questions
-        ):
-            questions.insert(0, role_question)
-
-    # Check each clause for missing information
-    for clause in result.clauses:
-
-        if re.search(
-            r"\b("
-            r"not specified|"
-            r"not included|"
-            r"not stated|"
-            r"does not specify|"
-            r"have not been included|"
-            r"has not been included|"
-            r"missing"
-            r")\b",
-            clause.exact_text,
-            re.IGNORECASE
-        ):
-
-            question = (
-                f"Could you clarify the missing "
-                f"details in the '{clause.title}' clause?"
-            )
-
-            if question not in questions:
-                questions.append(question)
-
-    result.clarification_questions = questions
-
-    # STEP 6: Print processing summary
+    # STEP 7: Print processing summary (counts only)
     print(
         f"Intake Agent: {len(result.clauses)} "
         f"clauses extracted."
@@ -200,9 +175,14 @@ async def run_intake_agent(
     )
 
     print(
+        f"Agreement type: {result.agreement_type} "
+        f"({type_basis})"
+    )
+
+    print(
         f"Clarification questions: "
         f"{len(result.clarification_questions)}"
     )
 
-    # STEP 7: Return extracted information
+    # STEP 8: Return extracted information
     return result

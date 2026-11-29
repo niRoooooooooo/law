@@ -154,8 +154,10 @@ async def analyze_agreement(
             }
         )
 
-    except Exception:
-        logger.exception("Intake Agent failed")
+    except Exception as error:
+        # F2.1: type only. A traceback / ValidationError message can
+        # contain the model's reply (party names, ID or account numbers)
+        logger.error("Intake Agent failed (%s)", type(error).__name__)
 
         return templates.TemplateResponse(
             request=request,

@@ -468,9 +468,12 @@ def test_missing_detail_questions_rebuilt():
     updated, _ = recover_clauses(intake, text, segment_agreement(text))
 
     assert [c.title for c in updated.clauses] == ["Security deposit", "Cleanliness"]
+    # F2.1: generic per-clause question replaced by a source-grounded one,
+    # re-attached to the recovered clause title
     assert updated.clarification_questions == [
         "Which party do you represent in this agreement?",
-        "Could you clarify the missing details in the 'Security deposit' clause?",
+        "Security deposit: The agreement says: \"That the tenant shall pay a "
+        "deposit; the amount is not specified.\" What was agreed on this point?",
     ]
 
 

@@ -5,7 +5,7 @@
                                         MONTHLY CAR RENT AGREEMENT
 
 This Rent Agreement was made on the 1st May 2025 by Mr. Alpha. Bravo Charlie owner of Delta transport and
-echo, House No: 000, Foxtrot road, golf(2nd floor), Hotel no. 05, India juliet, Kilo, Dhaka-0000.
+echo, House No: 000, Foxtrot road, golf(2nd floor), Hotel no. 05, Indigo juliet, Kilo, Dhaka-0000.
 Lima license No: MIKE/NOVEMBER/000000/2022, Mobile No: +0000000000000.
                                         (First party)
                                         AND
