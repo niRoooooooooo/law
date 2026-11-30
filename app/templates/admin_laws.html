@@ -110,9 +110,139 @@
             margin-top: 15px;
         }
 
+        /* Phase L1: management controls */
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .filters label { margin-top: 0; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 6px;
+            vertical-align: middle;
+            border: 1px solid transparent;
+        }
+
+        .badge-active   { background: #e7f4ea; color: #1e6b31; border-color: #a9d5b4; }
+        .badge-archived { background: #eef0f4; color: #3f4a5a; border-color: #c9d0db; }
+        .badge-demo     { background: #202c3d; color: white; }
+        .badge-pending  { background: #fff7dc; color: #6e4c00; border-color: #e9c46a; }
+        .badge-verified { background: #e7f4ea; color: #1e6b31; border-color: #a9d5b4; }
+
+        .document.is-archived { opacity: 0.85; }
+
+        .meta {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 4px 16px;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .meta span { color: #64748b; }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .actions input[type="file"] {
+            width: auto;
+            max-width: 260px;
+            padding: 6px;
+        }
+
+        .secondary-button { background: #5b6b82; }
+        .secondary-button:hover { background: #46546a; }
+        .danger-button { background: #b42318; }
+        .danger-button:hover { background: #8a1c12; }
+        button:disabled { background: #9aa5b5; cursor: not-allowed; }
+
+        .confirm-panel {
+            margin-top: 12px;
+            padding: 15px;
+            border: 2px solid #b42318;
+            border-radius: 10px;
+            background: #fdf3f2;
+        }
+
+        .confirm-panel h3 { margin-top: 0; font-size: 17px; color: #8a1c12; }
+
+        .confirm-panel table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin: 8px 0;
+        }
+
+        .confirm-panel th,
+        .confirm-panel td {
+            text-align: left;
+            padding: 5px 6px;
+            border-bottom: 1px solid #f1cfcb;
+        }
+
+        /* Phase L2.1: metadata correction panel */
+        .edit-panel {
+            margin-top: 12px;
+            padding: 15px;
+            border: 2px solid #2f5c9e;
+            border-radius: 10px;
+            background: #f2f6fc;
+        }
+
+        .edit-panel h3 { margin-top: 0; font-size: 17px; }
+
+        .edit-panel .change-summary {
+            white-space: pre-wrap;
+            font-size: 14px;
+            padding: 8px;
+            background: white;
+            border: 1px solid #d5deeb;
+            border-radius: 7px;
+        }
+
+        .edit-panel .confirm-line {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            margin: 10px 0;
+        }
+
+        .edit-panel .confirm-line input { width: auto; margin-top: 3px; }
+
+        .category-choices {
+            border: 1px solid #e1e6ee;
+            border-radius: 8px;
+            margin: 10px 0;
+            padding: 8px 12px;
+        }
+
+        .category-choices label { display: inline-block; margin-right: 14px; }
+        .category-choices input { width: auto; }
+
+        .blocked {
+            padding: 10px;
+            background: #fff7dc;
+            border: 1px solid #e9c46a;
+            border-radius: 7px;
+        }
+
         @media (max-width: 650px) {
             .row { grid-template-columns: 1fr; }
             .card { padding: 18px; }
+            .filters { grid-template-columns: 1fr; }
+            .meta { grid-template-columns: 1fr 1fr; }
         }
     </style>
 </head>
@@ -201,6 +331,18 @@
 
             </div>
 
+            <fieldset class="category-choices">
+                <legend>Also search this source for (optional)</legend>
+                <label><input type="checkbox" name="extraType"
+                              value="house_rent"> House Rent</label>
+                <label><input type="checkbox" name="extraType"
+                              value="employment"> Employment</label>
+                <label><input type="checkbox" name="extraType"
+                              value="service"> Service / Freelance</label>
+                <p class="muted">Categories control which agreements this
+                source is searched for; they do not mean the law applies.</p>
+            </fieldset>
+
             <label for="lawFile">Select PDF or DOCX</label>
 
             <input
@@ -214,9 +356,8 @@
                 <input
                     type="checkbox"
                     id="isDemo"
-                    checked
                 >
-                This is a demo/test document
+                This is fictional demo/test material (not real law)
             </label>
 
             <button type="submit">
@@ -225,8 +366,9 @@
         </form>
 
         <p class="muted">
-            Real documents require verification before
-            they can support legal conclusions.
+            Real legislation is saved as "Pending legal review"
+            and requires verification before it can support
+            legal conclusions.
         </p>
     </section>
 
@@ -234,6 +376,42 @@
 
     <section class="card">
         <h2>Uploaded Legal Documents</h2>
+
+        <form id="filterForm" class="filters" role="search">
+            <div>
+                <label for="filterTitle">Search by title</label>
+                <input type="search" id="filterTitle" maxlength="200"
+                       placeholder="Example: Contract Act">
+            </div>
+            <div>
+                <label for="filterType">Agreement type</label>
+                <select id="filterType">
+                    <option value="">All types</option>
+                    <option value="house_rent">House Rent</option>
+                    <option value="employment">Employment</option>
+                    <option value="service">Service / Freelance</option>
+                </select>
+            </div>
+            <div>
+                <label for="filterVerification">Verification</label>
+                <select id="filterVerification">
+                    <option value="">All statuses</option>
+                    <option value="demo">Demo</option>
+                    <option value="pending_legal_review">Pending legal review</option>
+                    <option value="lawyer_verified">Verified legal source</option>
+                </select>
+            </div>
+            <div>
+                <label for="filterStatus">Status</label>
+                <select id="filterStatus">
+                    <option value="all">Active and archived</option>
+                    <option value="active">Active only</option>
+                    <option value="archived">Archived only</option>
+                </select>
+            </div>
+        </form>
+
+        <p class="muted" id="listSummary"></p>
 
         <div id="documentList">
             Loading legal sources...
@@ -345,6 +523,17 @@ Select View Sections beside a document.
                 getElement("isDemo").checked
             );
 
+            // Primary category first, then any additional ones
+            formData.append(
+                "agreement_types",
+                getElement("agreementType").value
+            );
+            for (const box of document.querySelectorAll(
+                'input[name="extraType"]:checked'
+            )) {
+                formData.append("agreement_types", box.value);
+            }
+
             formData.append("file", file);
 
             try {
@@ -371,72 +560,556 @@ Select View Sections beside a document.
     // LOAD LEGAL DOCUMENTS
     // ------------------------------------
 
+    const TYPE_LABELS = {
+        house_rent: "House Rent",
+        employment: "Employment",
+        service: "Service / Freelance"
+    };
+
+    const STATUS_LABELS = {
+        demo: "Demo (fictional)",
+        pending_legal_review: "Pending legal review",
+        lawyer_verified: "Verified legal source"
+    };
+
+    function makeButton(text, className, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "small-button " + (className || "");
+        button.textContent = text;
+        button.onclick = onClick;
+        return button;
+    }
+
+    function makeBadge(text, className) {
+        const badge = document.createElement("span");
+        badge.className = "badge " + className;
+        badge.textContent = text;
+        return badge;
+    }
+
+    function metaItem(label, value) {
+        const item = document.createElement("div");
+        const name = document.createElement("span");
+        name.textContent = label + ": ";
+        item.append(name, String(value));
+        return item;
+    }
+
+    function formatDate(value) {
+        if (!value) {
+            return "N/A";
+        }
+        const date = new Date(value);
+        return isNaN(date) ? value : date.toLocaleString();
+    }
+
+    function filterQuery() {
+        const params = new URLSearchParams();
+        const title = getElement("filterTitle").value.trim();
+        if (title) params.set("q", title);
+        if (getElement("filterType").value) {
+            params.set("agreement_type", getElement("filterType").value);
+        }
+        if (getElement("filterVerification").value) {
+            params.set(
+                "verification_status",
+                getElement("filterVerification").value
+            );
+        }
+        params.set("status", getElement("filterStatus").value);
+        return "?" + params.toString();
+    }
+
     async function loadDocuments() {
-        const result = await apiRequest("");
+        const result = await apiRequest(filterQuery());
 
         const container = getElement("documentList");
         container.replaceChildren();
 
+        getElement("listSummary").textContent =
+            `${result.total} document(s) shown.`;
+
         if (result.documents.length === 0) {
             container.textContent =
-                "No legal documents uploaded yet.";
+                "No legal documents match these filters.";
             return;
         }
 
         for (const doc of result.documents) {
             const item = document.createElement("div");
-            item.className = "document";
+            item.className =
+                "document" + (doc.archived ? " is-archived" : "");
+            item.id = "doc-" + doc.document_id;
 
             const title = document.createElement("div");
             title.className = "document-title";
             title.textContent = doc.title;
-
-            const info = document.createElement("p");
-            info.className = "muted";
-            info.textContent =
-                `${doc.jurisdiction} | ` +
-                `${doc.agreement_type} | ` +
-                `Version ${doc.version} | ` +
-                `${doc.verification_status}`;
-
-            const viewButton =
-                document.createElement("button");
-
-            viewButton.type = "button";
-            viewButton.className = "small-button";
-            viewButton.textContent = "View Sections";
-
-            viewButton.onclick = () =>
-                viewDocument(doc.document_id);
-
-            const replacement =
-                document.createElement("input");
-
-            replacement.type = "file";
-            replacement.accept = ".pdf,.docx";
-
-            const replaceButton =
-                document.createElement("button");
-
-            replaceButton.type = "button";
-            replaceButton.className = "small-button";
-            replaceButton.textContent = "Replace Document";
-
-            replaceButton.onclick = () =>
-                replaceDocument(
-                    doc.document_id,
-                    replacement.files[0]
-                );
-
-            item.append(
-                title,
-                info,
-                viewButton,
-                replacement,
-                replaceButton
+            title.append(
+                doc.archived
+                    ? makeBadge("Archived", "badge-archived")
+                    : makeBadge("Active", "badge-active"),
+                makeBadge(
+                    STATUS_LABELS[doc.verification_status]
+                        || doc.verification_status,
+                    doc.verification_status === "demo" ? "badge-demo"
+                        : doc.verification_status === "lawyer_verified"
+                            ? "badge-verified" : "badge-pending"
+                )
             );
 
+            const meta = document.createElement("div");
+            meta.className = "meta";
+            meta.append(
+                metaItem("Jurisdiction", doc.jurisdiction),
+                metaItem("Agreement categories",
+                    (doc.agreement_types || [doc.agreement_type])
+                        .map((t) => TYPE_LABELS[t] || t).join(", ")),
+                metaItem("Format", doc.file_format || "N/A"),
+                metaItem("Current version",
+                    `${doc.version} of ${doc.version_count}`),
+                metaItem("Indexed sections", doc.section_count),
+                metaItem("Uploaded", formatDate(doc.uploaded_at))
+            );
+            if (doc.archived) {
+                meta.append(
+                    metaItem("Archived", formatDate(doc.archived_at))
+                );
+            }
+            // Phase L2.1: keep the indexed values visible after a
+            // correction (historical attribution)
+            if (doc.indexed_title) {
+                meta.append(metaItem("Indexed as", doc.indexed_title));
+            }
+            if (doc.indexed_agreement_type) {
+                meta.append(metaItem("Indexed agreement type",
+                    TYPE_LABELS[doc.indexed_agreement_type]
+                        || doc.indexed_agreement_type));
+            }
+            if (doc.metadata_updated_at) {
+                meta.append(metaItem("Metadata edited",
+                    formatDate(doc.metadata_updated_at)));
+            }
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            actions.append(makeButton(
+                "View Sections", "",
+                () => viewDocument(doc.document_id)
+            ));
+
+            actions.append(makeButton(
+                "Edit Metadata", "secondary-button",
+                () => showMetadataEditor(doc, item)
+            ));
+
+            if (doc.archived) {
+                actions.append(makeButton(
+                    "Restore", "",
+                    () => changeArchiveState(doc.document_id, "restore")
+                ));
+            } else {
+                const replacement = document.createElement("input");
+                replacement.type = "file";
+                replacement.accept = ".pdf,.docx";
+                replacement.setAttribute(
+                    "aria-label", "Replacement file for " + doc.title
+                );
+
+                actions.append(
+                    replacement,
+                    makeButton(
+                        "Replace Document", "",
+                        () => replaceDocument(
+                            doc.document_id,
+                            replacement.files[0]
+                        )
+                    ),
+                    makeButton(
+                        "Archive", "secondary-button",
+                        () => changeArchiveState(doc.document_id, "archive")
+                    )
+                );
+            }
+
+            // Phase L1.1: demo <-> pending-review correction
+            // (verified sources are never changed here)
+            if (doc.verification_status !== "lawyer_verified") {
+                const classification = document.createElement("select");
+                classification.style.width = "auto";
+                classification.setAttribute(
+                    "aria-label", "Classification for " + doc.title
+                );
+                for (const value of ["demo", "pending_legal_review"]) {
+                    const option = document.createElement("option");
+                    option.value = value;
+                    option.textContent = STATUS_LABELS[value];
+                    option.selected = value === doc.verification_status;
+                    classification.appendChild(option);
+                }
+                actions.append(
+                    classification,
+                    makeButton(
+                        "Update Status", "secondary-button",
+                        () => changeClassification(
+                            doc.document_id, classification.value
+                        )
+                    )
+                );
+            }
+
+            actions.append(makeButton(
+                "Delete…", "danger-button",
+                () => showDeleteConfirmation(doc.document_id, item)
+            ));
+
+            item.append(title, meta, actions);
             container.appendChild(item);
+        }
+    }
+
+    // ------------------------------------
+    // ARCHIVE / RESTORE
+    // ------------------------------------
+
+    async function changeArchiveState(documentId, action) {
+        try {
+            const result = await apiRequest(
+                `${documentId}/${action}`,
+                { method: "POST" }
+            );
+            setStatus(result.message);
+            await loadDocuments();
+        } catch (error) {
+            setStatus("Error: " + error.message);
+        }
+    }
+
+    async function changeClassification(documentId, status) {
+        try {
+            const result = await apiRequest(
+                `${documentId}/classification`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ verification_status: status })
+                }
+            );
+            setStatus(result.message);
+            await loadDocuments();
+        } catch (error) {
+            setStatus("Error: " + error.message);
+        }
+    }
+
+    // ------------------------------------
+    // PHASE L2.1: EDIT METADATA (inline review + confirmation)
+    // ------------------------------------
+
+    function closeMetadataEditor() {
+        for (const panel of document.querySelectorAll(".edit-panel")) {
+            panel.remove();
+        }
+    }
+
+    function normaliseTitle(value) {
+        return value.split(/\s+/).join(" ").trim();
+    }
+
+    function showMetadataEditor(doc, item) {
+        closeMetadataEditor();
+        closeDeleteConfirmation();
+
+        const panel = document.createElement("div");
+        panel.className = "edit-panel";
+        panel.setAttribute("role", "group");
+        panel.setAttribute("aria-label", "Edit metadata for " + doc.title);
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Edit metadata";
+
+        const current = document.createElement("p");
+        current.textContent =
+            `Current title: "${doc.title}". Current agreement type: ` +
+            (TYPE_LABELS[doc.agreement_type] || doc.agreement_type) + ".";
+
+        const note = document.createElement("p");
+        note.className = "muted";
+        note.textContent =
+            "Only the title and agreement type change. The original " +
+            "file, indexed sections, version history, upload date, " +
+            "verification status and archive state are kept, and the " +
+            "indexed title stays recorded for attribution.";
+
+        const titleLabel = document.createElement("label");
+        titleLabel.htmlFor = "editTitle";
+        titleLabel.textContent = "New title";
+        const titleInput = document.createElement("input");
+        titleInput.type = "text";
+        titleInput.id = "editTitle";
+        titleInput.maxLength = 200;
+        titleInput.autocomplete = "off";
+        titleInput.value = doc.title;
+
+        const typeLabel = document.createElement("label");
+        typeLabel.htmlFor = "editAgreementType";
+        typeLabel.textContent = "Primary agreement type";
+        const typeSelect = document.createElement("select");
+        typeSelect.id = "editAgreementType";
+        for (const [value, text] of Object.entries(TYPE_LABELS)) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = text;
+            option.selected = value === doc.agreement_type;
+            typeSelect.appendChild(option);
+        }
+
+        const currentTypes = doc.agreement_types || [doc.agreement_type];
+        const categories = document.createElement("fieldset");
+        categories.className = "category-choices";
+        const legend = document.createElement("legend");
+        legend.textContent =
+            "Agreement categories (eligibility for search, not applicability)";
+        categories.append(legend);
+        const typeBoxes = {};
+        for (const [value, text] of Object.entries(TYPE_LABELS)) {
+            const label = document.createElement("label");
+            const box = document.createElement("input");
+            box.type = "checkbox";
+            box.value = value;
+            box.checked = currentTypes.includes(value);
+            typeBoxes[value] = box;
+            label.append(box, " " + text);
+            categories.append(label);
+        }
+
+        function selectedTypes() {
+            const primary = typeSelect.value;
+            const extra = Object.keys(typeBoxes).filter(
+                (t) => typeBoxes[t].checked && t !== primary);
+            return [primary, ...extra];
+        }
+
+        const summary = document.createElement("div");
+        summary.className = "change-summary";
+        summary.setAttribute("aria-live", "polite");
+
+        const confirmLine = document.createElement("div");
+        confirmLine.className = "confirm-line";
+        const confirmBox = document.createElement("input");
+        confirmBox.type = "checkbox";
+        confirmBox.id = "editConfirm";
+        const confirmLabel = document.createElement("label");
+        confirmLabel.htmlFor = "editConfirm";
+        confirmLabel.textContent =
+            "I have reviewed this change and confirm it is correct.";
+        confirmLine.append(confirmBox, confirmLabel);
+
+        const save = makeButton("Save Metadata", "", () => saveMetadata(
+            doc, normaliseTitle(titleInput.value), typeSelect.value,
+            selectedTypes()
+        ));
+        const cancel = makeButton(
+            "Cancel", "secondary-button", closeMetadataEditor
+        );
+
+        function refresh() {
+            const newTitle = normaliseTitle(titleInput.value);
+            const changes = [];
+            if (newTitle !== doc.title) {
+                changes.push(`Title: "${doc.title}" -> "${newTitle}"`);
+            }
+            if (typeSelect.value !== doc.agreement_type) {
+                changes.push(
+                    "Agreement type: " +
+                    (TYPE_LABELS[doc.agreement_type] || doc.agreement_type) +
+                    " -> " + TYPE_LABELS[typeSelect.value]
+                );
+            }
+            typeBoxes[typeSelect.value].checked = true;
+            const label = (list) =>
+                list.map((t) => TYPE_LABELS[t] || t).join(", ");
+            if (label(selectedTypes()) !== label(currentTypes)) {
+                changes.push(
+                    "Categories: " + label(currentTypes) +
+                    " -> " + label(selectedTypes())
+                );
+            }
+            const valid = newTitle.length >= 3 && newTitle.length <= 200;
+            summary.textContent = !valid
+                ? "Title must be 3 to 200 characters."
+                : changes.length ? changes.join("\n") : "No changes yet.";
+            confirmBox.disabled = !valid || changes.length === 0;
+            if (confirmBox.disabled) confirmBox.checked = false;
+            save.disabled = confirmBox.disabled || !confirmBox.checked;
+        }
+
+        titleInput.oninput = refresh;
+        typeSelect.onchange = refresh;
+        for (const box of Object.values(typeBoxes)) {
+            box.onchange = refresh;
+        }
+        confirmBox.onchange = refresh;
+        refresh();
+
+        panel.append(
+            heading, current, note, titleLabel, titleInput,
+            typeLabel, typeSelect, categories, summary, confirmLine,
+            save, cancel
+        );
+        item.append(panel);
+        titleInput.focus();
+    }
+
+    async function saveMetadata(doc, title, agreementType, agreementTypes) {
+        try {
+            const result = await apiRequest(`${doc.document_id}/metadata`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    title: title,
+                    agreement_type: agreementType,
+                    agreement_types: agreementTypes,
+                    expected_title: doc.title,
+                    expected_agreement_type: doc.agreement_type,
+                    confirm: true
+                })
+            });
+            setStatus(result.message);
+            closeMetadataEditor();
+            await loadDocuments();
+        } catch (error) {
+            setStatus("Error: " + error.message);
+        }
+    }
+
+    // ------------------------------------
+    // PERMANENT DELETION (inline confirmation)
+    // ------------------------------------
+
+    function closeDeleteConfirmation() {
+        for (const panel of document.querySelectorAll(".confirm-panel")) {
+            panel.remove();
+        }
+    }
+
+    async function showDeleteConfirmation(documentId, item) {
+        closeDeleteConfirmation();
+        closeMetadataEditor();
+
+        let plan;
+        try {
+            plan = await apiRequest(`${documentId}/deletion-preview`);
+        } catch (error) {
+            setStatus("Error: " + error.message);
+            return;
+        }
+
+        const panel = document.createElement("div");
+        panel.className = "confirm-panel";
+        panel.setAttribute("role", "group");
+        panel.setAttribute("aria-label", "Confirm permanent deletion");
+
+        const heading = document.createElement("h3");
+        heading.textContent = `Permanently delete "${plan.title}"?`;
+        panel.append(heading);
+
+        const consequences = document.createElement("p");
+        consequences.textContent =
+            `This removes all ${plan.versions.length} version(s): the ` +
+            "original uploaded files, stored metadata, extracted text " +
+            `and ${plan.total_sections} indexed section(s). It cannot ` +
+            "be undone. Archive the source instead if it may be needed " +
+            "for historical reference.";
+        panel.append(consequences);
+
+        const table = document.createElement("table");
+        const head = table.createTHead().insertRow();
+        for (const label of ["Version", "File", "Status", "Sections", "File present"]) {
+            const cell = document.createElement("th");
+            cell.textContent = label;
+            head.append(cell);
+        }
+        const body = table.createTBody();
+        for (const version of plan.versions) {
+            const row = body.insertRow();
+            for (const value of [
+                version.version + (version.is_current ? " (current)" : ""),
+                version.original_filename,
+                STATUS_LABELS[version.verification_status]
+                    || version.verification_status,
+                version.section_count,
+                version.file_present ? "Yes" : "No"
+            ]) {
+                row.insertCell().textContent = String(value);
+            }
+        }
+        panel.append(table);
+
+        const cancel = makeButton(
+            "Cancel", "secondary-button", closeDeleteConfirmation
+        );
+
+        if (!plan.deletable) {
+            const blocked = document.createElement("div");
+            blocked.className = "blocked";
+            blocked.setAttribute("role", "alert");
+            blocked.textContent =
+                "Permanent deletion is blocked: " +
+                plan.blocked_reasons.join(" ") +
+                " Archive this source instead.";
+            panel.append(blocked, cancel);
+            item.append(panel);
+            cancel.focus();
+            return;
+        }
+
+        const label = document.createElement("label");
+        label.htmlFor = "confirmTitle";
+        label.textContent =
+            "Type the document title exactly to confirm:";
+        const input = document.createElement("input");
+        input.type = "text";
+        input.id = "confirmTitle";
+        input.autocomplete = "off";
+
+        const confirm = makeButton(
+            "Permanently delete", "danger-button",
+            () => deleteDocument(documentId, input.value)
+        );
+        confirm.disabled = true;
+        input.oninput = () => {
+            confirm.disabled = input.value.trim() !== plan.title;
+        };
+
+        panel.append(label, input, confirm, cancel);
+        item.append(panel);
+        input.focus();
+    }
+
+    async function deleteDocument(documentId, confirmTitle) {
+        try {
+            const result = await apiRequest(documentId, {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ confirm_title: confirmTitle.trim() })
+            });
+
+            let message =
+                `${result.message} "${result.result.title}": ` +
+                `${result.result.versions_removed.length} version(s), ` +
+                `${result.result.sections_removed} section(s) removed.`;
+            if (result.result.cleanup_pending) {
+                message += " Some staged files could not be cleared yet.";
+            }
+            setStatus(message);
+            getElement("documentDetails").textContent =
+                "Select View Sections beside a document.";
+            await loadDocuments();
+
+        } catch (error) {
+            setStatus("Error: " + error.message);
         }
     }
 
@@ -450,8 +1123,15 @@ Select View Sections beside a document.
 
             const lines = [
                 `Title: ${data.source.title}`,
+                ...(data.source.indexed_title
+                    ? [`Indexed as: ${data.source.indexed_title}`] : []),
+                `Agreement type: ${data.source.agreement_type}` +
+                    (data.source.indexed_agreement_type
+                        ? ` (indexed as ${data.source.indexed_agreement_type})`
+                        : ""),
                 `Version: ${data.source.version}`,
                 `Status: ${data.source.verification_status}`,
+                `Archived: ${data.source.archived ? "yes" : "no"}`,
                 `Sections: ${data.sections.length}`,
                 ""
             ];
@@ -518,6 +1198,20 @@ Select View Sections beside a document.
     }
 
     getElement("loadButton").onclick = reloadDocuments;
+
+    // Filters: reload on change; title search after typing pauses
+    let filterTimer = null;
+    getElement("filterForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        reloadDocuments();
+    });
+    for (const id of ["filterType", "filterVerification", "filterStatus"]) {
+        getElement(id).addEventListener("change", reloadDocuments);
+    }
+    getElement("filterTitle").addEventListener("input", () => {
+        clearTimeout(filterTimer);
+        filterTimer = setTimeout(reloadDocuments, 300);
+    });
 
     getElement("logoutButton").onclick = async () => {
         try {

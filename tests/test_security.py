@@ -58,7 +58,7 @@ def fake_repository(monkeypatch):
         def __init__(self):
             self.added = 0
 
-        def list_documents(self):
+        def list_documents(self, include_archived=False):
             return []
 
         def add_document(self, *args, **kwargs):

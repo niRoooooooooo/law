@@ -1,0 +1,357 @@
+/* Phase 2A.2: Legal Analysis results page. All rules are scoped to
+   .la-page (or the hidden sprite) so the global theme is unaffected.
+   No animations or transitions by design. */
+
+.la-sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+.la-page {
+    --la-red: #b42318;
+    --la-red-bg: #fdeceb;
+    --la-yellow: #e0a800;
+    --la-yellow-text: #6e4c00;
+    --la-yellow-bg: #fff7dc;
+    --la-green: #1e7b34;
+    --la-green-bg: #e7f4ea;
+    --la-border: #e5e7eb;
+    --la-focus: #2056a8;
+}
+
+/* ---------- Flag colours ---------- */
+
+.la-page .la-flag-red    { --la-accent: var(--la-red);    --la-accent-text: var(--la-red);         --la-accent-bg: var(--la-red-bg); }
+.la-page .la-flag-yellow { --la-accent: var(--la-yellow); --la-accent-text: var(--la-yellow-text); --la-accent-bg: var(--la-yellow-bg); }
+.la-page .la-flag-green  { --la-accent: var(--la-green);  --la-accent-text: var(--la-green);       --la-accent-bg: var(--la-green-bg); }
+
+.la-page .la-flag-svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    color: #343a40;            /* pole */
+    vertical-align: -0.2em;
+}
+
+/* The flag cloth inside the <use> shadow tree reads --la-accent;
+   the dark outline keeps the yellow cloth visible on light backgrounds */
+.la-page .la-flag-yellow {
+    --la-cloth-stroke: var(--la-yellow-text);
+}
+
+.la-page .la-flag-svg-lg {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+/* ---------- Summary ---------- */
+
+.la-page .la-demo-notice {
+    border-left: 4px solid #b58100;
+}
+
+.la-page .la-summary-list dt {
+    font-weight: 600;
+    color: #495057;
+}
+
+.la-page .la-summary-list dd {
+    margin-bottom: 0.5rem;
+}
+
+/* ---------- Flag cards ---------- */
+
+.la-page .la-flag-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.la-page .la-flag-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 1.5rem 1rem;
+    background: #fff;
+    border: 1px solid var(--la-border);
+    border-top: 6px solid var(--la-accent);
+    border-radius: 10px;
+    color: #212529;
+    text-align: center;
+    cursor: pointer;
+}
+
+.la-page .la-flag-card:hover {
+    background: var(--la-accent-bg);
+}
+
+.la-page .la-flag-card:focus-visible,
+.la-page .la-finding-toggle:focus-visible,
+.la-page .la-evidence-toggle:focus-visible {
+    outline: 3px solid var(--la-focus);
+    outline-offset: 2px;
+}
+
+.la-page .la-flag-card[aria-expanded="true"] {
+    background: var(--la-accent-bg);
+    border: 2px solid var(--la-accent);
+    border-top-width: 6px;
+    box-shadow: 0 0 0 3px var(--la-accent-bg);
+}
+
+.la-page .la-card-label {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--la-accent-text);
+}
+
+.la-page .la-card-count {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.la-page .la-card-tagline {
+    color: #495057;
+}
+
+.la-page .la-card-action {
+    margin-top: 0.5rem;
+    font-weight: 600;
+    color: var(--la-focus);
+    text-decoration: underline;
+}
+
+/* Open/closed labels on toggles */
+.la-page [aria-expanded="false"] .la-action-open,
+.la-page [aria-expanded="true"] .la-action-closed {
+    display: none;
+}
+
+/* ---------- Category panels ---------- */
+
+.la-page .la-panels {
+    margin-top: 1rem;
+}
+
+.la-page .la-panel {
+    padding: 1.25rem;
+    background: #fff;
+    border: 1px solid var(--la-border);
+    border-left: 6px solid var(--la-accent);
+    border-radius: 10px;
+}
+
+.la-page .la-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--la-accent-text);
+    margin-bottom: 1rem;
+}
+
+.la-page .la-panel-title:focus {
+    outline: none;
+}
+
+.la-page .la-empty {
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+/* ---------- Findings ---------- */
+
+.la-page .la-finding {
+    overflow: hidden;
+}
+
+.la-page .la-finding-toggle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: #fff;
+    border: 0;
+    text-align: left;
+    color: #212529;
+    cursor: pointer;
+}
+
+.la-page .la-finding-toggle:hover,
+.la-page .la-finding-toggle[aria-expanded="true"] {
+    background: var(--la-accent-bg);
+}
+
+.la-page .la-finding-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.la-page .la-finding-title {
+    flex: 1;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.la-page .la-finding-ref {
+    font-size: 0.875rem;
+    color: #495057;
+}
+
+.la-page .la-finding-line {
+    font-size: 0.95rem;
+}
+
+.la-page .la-chevron::before {
+    content: "\25B8";          /* ▸ */
+    font-size: 1.1rem;
+    color: #495057;
+}
+
+.la-page [aria-expanded="true"] .la-chevron::before {
+    content: "\25BE";          /* ▾ */
+}
+
+.la-page .la-finding-details {
+    padding: 0.5rem 1.25rem 1.25rem;
+    border-top: 1px solid var(--la-border);
+}
+
+.la-page .la-detail-block {
+    padding-top: 1rem;
+}
+
+.la-page .la-detail-block + .la-detail-block {
+    margin-top: 1rem;
+    border-top: 1px dashed var(--la-border);
+}
+
+.la-page .la-detail-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #495057;
+    margin-bottom: 0.5rem;
+}
+
+.la-page .la-clause-caption {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.la-page .la-quote {
+    padding: 0.6rem 0.9rem;
+    background: #f8f9fa;
+    border-left: 4px solid #adb5bd;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.la-page .la-amendment-quote {
+    border-left-color: var(--la-green);
+    background: var(--la-green-bg);
+}
+
+.la-page .la-reasoning dt,
+.la-page .la-evidence-meta dt {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #495057;
+}
+
+.la-page .la-reasoning dd,
+.la-page .la-evidence-meta dd {
+    margin-bottom: 0.5rem;
+}
+
+/* ---------- Legal evidence ---------- */
+
+.la-page .la-insufficient {
+    padding: 0.6rem 0.9rem;
+    background: #fff7dc;
+    border: 1px solid #e9c46a;
+    border-radius: 6px;
+    color: #5c4300;
+    font-weight: 600;
+}
+
+.la-page .la-evidence {
+    padding: 1rem;
+    border: 1px solid var(--la-border);
+    border-radius: 8px;
+}
+
+.la-page .la-evidence + .la-evidence {
+    margin-top: 0.75rem;
+}
+
+.la-page .la-evidence-rejected {
+    background: #f8f9fa;
+}
+
+.la-page .la-evidence-rejected .la-source-quote {
+    color: #495057;
+    text-decoration: line-through;
+    text-decoration-color: #adb5bd;
+}
+
+.la-page .badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: normal;
+}
+
+.la-page .la-badge-demo          { background: #212529; color: #fff; }
+.la-page .la-badge-demo-evidence { background: #e9ecef; color: #212529; border: 1px solid #ced4da; }
+.la-page .la-badge-rejected      { background: #fdeceb; color: #8a1c12; border: 1px solid #f1b0aa; }
+.la-page .la-badge-verified      { background: var(--la-green-bg); color: var(--la-green); border: 1px solid #9fd1ad; }
+.la-page .la-badge-pending       { background: #e9ecef; color: #343a40; border: 1px solid #ced4da; }
+.la-page .la-badge-basis         { background: #eef3fb; color: #1b4a91; border: 1px solid #c4d4ee; }
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 768px) {
+    .la-page .la-flag-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .la-page .la-flag-card {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        text-align: left;
+        column-gap: 0.75rem;
+        padding: 1rem;
+    }
+
+    .la-page .la-flag-svg-lg {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .la-page .la-card-count {
+        font-size: 1.75rem;
+        margin-left: auto;
+    }
+
+    .la-page .la-card-tagline,
+    .la-page .la-card-action {
+        flex-basis: 100%;
+        margin-top: 0;
+    }
+
+    .la-page .la-panel,
+    .la-page .la-finding-toggle,
+    .la-page .la-finding-details {
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
+    }
+}

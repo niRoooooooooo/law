@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" href="/static/css/legal_analysis.css">
+
+<svg xmlns="http://www.w3.org/2000/svg" class="la-sprite" aria-hidden="true" focusable="false">
+    <symbol id="la-flag-icon" viewBox="0 0 24 24">
+        <path d="M5 2.5v19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M6 3.5h12.5l-3 4.25 3 4.25H6z" style="fill: var(--la-accent, #6c757d); stroke: var(--la-cloth-stroke, none); stroke-width: 0.75; stroke-linejoin: round;"/>
+    </symbol>
+</svg>
+
+<div class="la-page row justify-content-center">
+    <div class="col-lg-10">
+
+        <h2 class="mb-3">Legal Analysis Results</h2>
+
+        {% include "legal_analysis/components/summary.html" %}
+
+        {% include "legal_analysis/components/risk_overview.html" %}
+
+        {% include "legal_analysis/components/clause_findings.html" %}
+
+        <noscript>
+            <div class="alert alert-warning mt-3">
+                JavaScript is required to explore the findings on this page.
+            </div>
+        </noscript>
+
+    </div>
+</div>
+
+<script src="/static/js/legal_analysis.js" defer></script>
+
+{% endblock %}

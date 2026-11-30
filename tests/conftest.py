@@ -28,3 +28,17 @@ def _isolated_evidence_repository(tmp_path, monkeypatch):
     repo = LegalRepository(data_dir=tmp_path / "evidence_repo")
     monkeypatch.setattr(evidence_retrieval, "get_repository", lambda: repo)
     return repo
+
+
+@pytest.fixture(autouse=True)
+def _no_real_query_translation(monkeypatch):
+    """
+    Pre-Agent 2: Bangla query translation calls the local Ollama model.
+    Tests never do; a test needing translation passes a fake translator.
+    """
+    from app.services import query_preparation
+
+    async def blocked(_batch):
+        raise RuntimeError("Model calls are disabled in tests.")
+
+    monkeypatch.setattr(query_preparation, "translate_with_ollama", blocked)

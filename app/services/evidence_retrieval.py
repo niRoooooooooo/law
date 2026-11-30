@@ -13,9 +13,13 @@ conclusions. Callable on its own (e.g. by a future Agent 2):
 Source selection mirrors app.services.law_search exactly:
   verified mode -> real (non-demo) sources with lawyer_verified status
   demo mode     -> demo sources only
-There is never a fallback from verified to demo.
+  pending_review mode (explicit development testing only)
+                -> real sources with pending_legal_review status,
+                   every item labelled UNVERIFIED
+There is never a fallback from verified to demo or pending review.
 """
 
+import difflib
 import logging
 import math
 import os
@@ -27,10 +31,12 @@ from app.schemas.evidence import (
     ClauseEvidence,
     EvidenceItem,
     EvidenceReport,
+    QueryPreparationResult,
     RetrievalMode,
 )
-from app.schemas.intake import IntakeResult
+from app.schemas.intake import ExtractedClause, IntakeResult
 from app.services.legal_repository import LegalRepository
+from app.services.query_preparation import prepare_offline, search_text_for
 
 
 logger = logging.getLogger(__name__)
@@ -78,7 +84,8 @@ _TEST_FOOTER = re.compile(r"(?im)^\s*TEST NOTE:")
 # first heading ("Document introduction": title page, source ID,
 # disclaimers) is not a provision, and page headers / footers /
 # disclaimer lines inside a section are not part of the provision.
-NON_PROVISION_HEADINGS = frozenset({"document introduction"})
+# Phase L2: publisher notes after an explicit end marker are skipped too
+NON_PROVISION_HEADINGS = frozenset({"document introduction", "document end matter"})
 _PAGE_MARKER = re.compile(
     r"^(page\s*\d+(\s*(of|/)\s*\d+)?|.{0,60}\|\s*page\s*\d+|"
     r"\d+\s*/\s*\d+|-\s*\d+\s*-)$",
@@ -322,6 +329,98 @@ def _full_clause_texts(intake: IntakeResult, agreement_text: str):
     return result
 
 
+def clause_search_texts(intake: IntakeResult, agreement_text: str) -> list[str]:
+    """Full text of every clause, as used for retrieval."""
+    return [text for text, _source in _full_clause_texts(intake, agreement_text)]
+
+
+# ------------------------------------------
+# Pre-Agent 2: provenance, duplicates, conflicts, amendments
+# ------------------------------------------
+
+# Two passages of the same provision count as equivalent wording when
+# their word sequences are at least this similar (difflib ratio)
+EQUIVALENT_SIMILARITY = 0.9
+
+_ACT_NUMBER = re.compile(
+    r"act\s+no\.?\s*([ivxlcdm]+|\d+)\s+of\s+(\d{4})", re.IGNORECASE
+)
+_TITLE_YEAR = re.compile(r"^(.*?)[,\s]+(\d{4})\b")
+_ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+
+
+def _roman_or_int(value: str) -> int | None:
+    if value.isdigit():
+        return int(value)
+    total, previous = 0, 0
+    for char in reversed(value.lower()):
+        number = _ROMAN.get(char)
+        if number is None:
+            return None
+        total += -number if number < previous else number
+        previous = max(previous, number)
+    return total or None
+
+
+def act_identity(act_number: str | None, title: str | None):
+    """
+    (key, act_year) identifying an Act across editions / translations,
+    from the document's own printed act number or title. (None, None)
+    when neither identifies it. Never guessed from upload metadata.
+    """
+    match = _ACT_NUMBER.search(act_number or "")
+    if match:
+        number = _roman_or_int(match.group(1))
+        if number:
+            return f"act-{number}-{match.group(2)}", int(match.group(2))
+    match = _TITLE_YEAR.match(" ".join((title or "").split()))
+    if match:
+        name = re.sub(r"[^a-z ]", " ", match.group(1).casefold())
+        name = " ".join(w for w in name.split() if w != "the")
+        if name:
+            return f"title-{name}-{match.group(2)}", int(match.group(2))
+    return None, None
+
+
+def _reliability(source: dict) -> tuple:
+    """
+    Preference between EQUIVALENT passages, from known provenance only
+    (never upload date): review status, then whether the document says
+    it is a translation, then whether it says it is a selection.
+    """
+    status = {"lawyer_verified": 2, "pending_legal_review": 1}.get(
+        source.get("verification_status"), 0)
+    text = {"unofficial_translation": 0, "translation": 1}.get(
+        source.get("text_status"), 2)
+    coverage = 0 if source.get("coverage") == "selected_provisions" else 1
+    return (status, text, coverage)
+
+
+def _wording_similarity(first: str, second: str) -> float:
+    a = _terms(first)
+    b = _terms(second)
+    if not a or not b:
+        return 0.0
+    return round(difflib.SequenceMatcher(None, a, b, autojunk=False).ratio(), 2)
+
+
+def _source_ref(doc, profile, index, section, similarity=None) -> dict:
+    ref = {
+        "document_id": doc.document_id,
+        "source_title": doc.title,
+        "version": doc.version,
+        "section_id": f"{doc.document_id}:v{doc.version}:s{index}",
+        "section_number": section.get("section_number"),
+        "section_title": section.get("title"),
+        "text_status": profile.get("text_status"),
+        "coverage": profile.get("coverage"),
+        "verification_status": doc.verification_status,
+    }
+    if similarity is not None:
+        ref["similarity"] = similarity
+    return ref
+
+
 # ------------------------------------------
 # Jurisdiction
 # ------------------------------------------
@@ -365,19 +464,40 @@ def detect_agreement_jurisdiction(agreement_text: str) -> tuple[str | None, str]
 def _mode_allows(document, mode: RetrievalMode) -> bool:
     if mode == "demo":
         return document.is_demo
+    if mode == "pending_review":
+        return (
+            not document.is_demo
+            and document.verification_status == "pending_legal_review"
+        )
     return (
         not document.is_demo
         and document.verification_status == "lawyer_verified"
     )
 
 
-def _source_label(document, jurisdiction_confirmed: bool) -> str:
+def _source_label(
+    document, jurisdiction_confirmed: bool, text_status: str | None = None
+) -> str:
     if document.is_demo:
         label = "DEMO SOURCE - fictional test material, not law"
     elif document.verification_status == "lawyer_verified":
         label = "Lawyer-verified source"
     else:
         label = "UNVERIFIED source - pending legal review"
+
+    # Phase L2: the document says it is a translation, not the Act
+    if text_status in ("unofficial_translation", "translation"):
+        label += (
+            "; UNOFFICIAL translation, not authoritative text"
+            if text_status == "unofficial_translation"
+            else "; translation, not the original text"
+        )
+
+    # Phase L2.1: an administrator corrected the title after this
+    # version was indexed; say so instead of silently relabelling
+    indexed_title = getattr(document, "indexed_title", None)
+    if indexed_title:
+        label += f'; title corrected by administrator (indexed as "{indexed_title}")'
 
     if not jurisdiction_confirmed:
         label += "; agreement jurisdiction unconfirmed"
@@ -565,11 +685,12 @@ def get_repository() -> LegalRepository:
 def retrieval_mode_from_env(
     environ: Mapping[str, str] | None = None
 ) -> RetrievalMode:
-    """TOR_LAW_EVIDENCE_MODE: 'verified' (default) or 'demo'."""
+    """TOR_LAW_EVIDENCE_MODE: 'verified' (default), 'demo' or
+    'pending_review' (development testing with unverified sources)."""
     env = os.environ if environ is None else environ
     value = (env.get("TOR_LAW_EVIDENCE_MODE") or "verified").strip().lower()
 
-    if value not in ("verified", "demo"):
+    if value not in ("verified", "demo", "pending_review"):
         logger.warning(
             "Invalid TOR_LAW_EVIDENCE_MODE; using verified sources only."
         )
@@ -586,6 +707,7 @@ def retrieve_clause_evidence(
     jurisdiction: str | None = None,
     per_clause_limit: int = DEFAULT_PER_CLAUSE_LIMIT,
     repository: LegalRepository | None = None,
+    prepared_queries: QueryPreparationResult | None = None,
 ) -> EvidenceReport:
     """
     Retrieve up to `per_clause_limit` relevant indexed legal sections
@@ -594,14 +716,34 @@ def retrieve_clause_evidence(
     `jurisdiction`: pass a code (e.g. "BD") only when it is known
     from a trusted source; otherwise it is taken from the agreement
     text when stated explicitly, else marked unconfirmed.
+
+    `prepared_queries` (pre-Agent 2): output of
+    query_preparation.prepare_clause_queries (may include a local model
+    translation). When omitted, Bangla / mixed clauses get the
+    deterministic glossary terms only. English clauses are searched
+    exactly as before either way.
     """
-    if mode not in ("verified", "demo"):
-        raise ValueError("mode must be 'verified' or 'demo'.")
+    if mode not in ("verified", "demo", "pending_review"):
+        raise ValueError(
+            "mode must be 'verified', 'demo' or 'pending_review'."
+        )
     if per_clause_limit < 1:
         raise ValueError("per_clause_limit must be at least 1.")
 
     repo = repository or get_repository()
 
+    searched, status, basis, eligible, excluded_by_mode = _select_sources(
+        repo, intake, agreement_text, mode, jurisdiction)
+    confirmed = status == "established"
+    return _retrieve(
+        repo, intake, agreement_text, mode, per_clause_limit,
+        searched, status, basis, confirmed, eligible, excluded_by_mode,
+        prepared_queries,
+    )
+
+
+def _select_sources(repo, intake, agreement_text, mode, jurisdiction):
+    """Jurisdiction searched and eligible sources (no fallback)."""
     # 1. Jurisdiction
     if jurisdiction:
         searched = jurisdiction.strip().upper()
@@ -616,21 +758,51 @@ def retrieve_clause_evidence(
                 f"; searched {DEFAULT_JURISDICTION} sources (platform "
                 "target) without asserting they apply"
             )
-    confirmed = status == "established"
 
-    # 2. Eligible sources (same rules as law_search)
+    # 2. Eligible sources (same rules as law_search). Pre-Agent 2: a
+    # source may be eligible for several agreement categories
+    # (eligibility only; whether a provision applies is Agent 2's task)
     matching = [
         doc for doc in repo.list_documents()
         if doc.jurisdiction == searched
-        and doc.agreement_type == intake.agreement_type
+        and intake.agreement_type in doc.agreement_types
     ]
     eligible = [doc for doc in matching if _mode_allows(doc, mode)]
     excluded_by_mode = len(matching) - len(eligible)
+    return searched, status, basis, eligible, excluded_by_mode
+
+
+def count_eligible_sources(
+    intake: IntakeResult,
+    agreement_text: str,
+    *,
+    mode: RetrievalMode = "verified",
+    jurisdiction: str | None = None,
+    repository: LegalRepository | None = None,
+) -> int:
+    """How many sources retrieval would search (no model call needed
+    when this is 0)."""
+    repo = repository or get_repository()
+    return len(_select_sources(
+        repo, intake, agreement_text, mode, jurisdiction)[3])
+
+
+def _retrieve(repo, intake, agreement_text, mode, per_clause_limit,
+              searched, status, basis, confirmed, eligible,
+              excluded_by_mode, prepared_queries):
 
     # 3. Corpus of indexed sections
     corpus = []  # (document, section_index, section, term Counter)
+    text_status = {}  # Phase L2: document_id -> stated text status
+    profiles = {}  # pre-Agent 2: document_id -> document profile
+    act_keys = {}  # document_id -> (act key, act year)
     for doc in sorted(eligible, key=lambda d: d.document_id):
         data = repo.get_document(doc.document_id)
+        profile = data.get("document_profile") or {}
+        profiles[doc.document_id] = profile
+        act_keys[doc.document_id] = act_identity(
+            profile.get("detected_act_number"), profile.get("detected_title"))
+        text_status[doc.document_id] = profile.get("text_status")
         repeated = _document_boilerplate(data["sections"])
         for index, section in enumerate(data["sections"]):
             if _norm_line(section["heading"]) in NON_PROVISION_HEADINGS:
@@ -643,6 +815,34 @@ def retrieve_clause_evidence(
             # Heading words count double: they describe the section
             counts = Counter(_terms(substantive) + heading_terms * 2)
             corpus.append((doc, index, section, counts, skip))
+
+    # Pre-Agent 2: the same provision across editions / translations,
+    # and amendment instructions by the provision they target
+    by_provision: dict[tuple, list] = {}
+    amendments: dict[tuple, list] = {}
+    for doc, index, section, _counts, _skip in corpus:
+        key = act_keys[doc.document_id][0]
+        number = section.get("section_number")
+        if section.get("provision_type") == "amendment_instruction":
+            target = section.get("amends") or {}
+            target_key = act_identity(target.get("act"), None)[0]
+            if target_key and target.get("section"):
+                amendments.setdefault(
+                    (target_key, str(target["section"])), []
+                ).append((doc, index, section))
+        elif key and number:
+            by_provision.setdefault((key, number), []).append(
+                (doc, index, section))
+
+    def provision_key(doc, section):
+        key = act_keys[doc.document_id][0]
+        number = section.get("section_number")
+        if (
+            key and number
+            and section.get("provision_type") != "amendment_instruction"
+        ):
+            return (key, number)
+        return None
 
     total = len(corpus)
     avg_len = (
@@ -707,15 +907,30 @@ def retrieve_clause_evidence(
     clause_results = []
     full_texts = _full_clause_texts(intake, agreement_text)
 
+    # Pre-Agent 2: query preparation (original wording kept; English
+    # terms appended for Bangla / mixed clauses)
+    preparations = {}
+    for number, (clause, (full_text, _source)) in enumerate(
+        zip(intake.clauses, full_texts), start=1
+    ):
+        clause_id = f"clause-{number}"
+        prep = (prepared_queries.clauses.get(clause_id)
+                if prepared_queries else None)
+        preparations[number] = prep or prepare_offline(clause.title, full_text)
+
+    def search_inputs(number, clause, full_text):
+        return search_text_for(clause.title, full_text, preparations[number])
+
     # Each clause's best-matching section (for OWNED_BY_OTHER_RATIO)
     ranked: dict[int, tuple] = {}
     primary: dict[tuple, tuple[int, float]] = {}
     for number, (clause, (full_text, _source)) in enumerate(
         zip(intake.clauses, full_texts), start=1
     ):
-        if not corpus or not _terms(clause.title + " " + full_text):
+        search_title, search_text = search_inputs(number, clause, full_text)
+        if not corpus or not _terms(search_title + " " + search_text):
             continue
-        queries, weights, focus = _build_queries(clause.title, full_text)
+        queries, weights, focus = _build_queries(search_title, search_text)
         scored = score_sections(weights, focus)
         ranked[number] = (queries, weights, focus, scored)
         if scored and scored[0][0] >= MIN_SCORE:
@@ -731,9 +946,11 @@ def retrieve_clause_evidence(
             clause_title=clause.title,
             clause_exact_text=full_text,
             clause_text_source=text_source,
+            query_preparation=preparations[number],
         )
+        search_title, search_text = search_inputs(number, clause, full_text)
 
-        if not _terms(clause.title + " " + full_text):
+        if not _terms(search_title + " " + search_text):
             clause_results.append(ClauseEvidence(
                 **base, retrieval_status="skipped_empty_clause",
                 note="Clause has no searchable words.",
@@ -743,7 +960,7 @@ def retrieve_clause_evidence(
         if number in ranked:
             queries, weights, focus, scored = ranked[number]
         else:
-            queries, weights, focus = _build_queries(clause.title, full_text)
+            queries, weights, focus = _build_queries(search_title, search_text)
             scored = []
 
         if not corpus:
@@ -758,7 +975,10 @@ def retrieve_clause_evidence(
         top = scored[0][0] if scored else 0.0
 
         items: list[EvidenceItem] = []
-        seen_text: set[str] = set()
+        seen_text: dict[str, int] = {}   # passage -> item position
+        item_keys: list = []       # provision key per item
+        item_sections: list = []   # indexed section per item
+        pending_swaps: dict = {}   # position -> more reliable twin
 
         for score, matched, doc, index, section, skip in scored:
             if len(items) >= per_clause_limit:
@@ -782,11 +1002,27 @@ def retrieve_clause_evidence(
             ):
                 continue
 
-            # Duplicate passages (e.g. same text uploaded twice)
+            profile = profiles.get(doc.document_id, {})
+
+            # Duplicate passages (e.g. same text uploaded twice): shown
+            # once; pre-Agent 2: the other source stays attributed and
+            # the more reliable source is preferred
             fingerprint = _normalise_space(section["content"]).casefold()
             if fingerprint in seen_text:
+                position = seen_text[fingerprint]
+                other = items[position]
+                if other.source_document_id != doc.document_id:
+                    candidate = _source_ref(doc, profile, index, section, 1.0)
+                    held = _source_ref_from_item(other, 1.0)
+                    if (
+                        _reliability(candidate) > _reliability(held)
+                        and position not in pending_swaps
+                    ):
+                        pending_swaps[position] = (
+                            score, matched, doc, index, section, skip, held)
+                    else:
+                        other.equivalent_sources.append(candidate)
                 continue
-            seen_text.add(fingerprint)
 
             content = section["content"]
             excerpt = _excerpt(content, weights, skip)
@@ -798,6 +1034,35 @@ def retrieve_clause_evidence(
             # Defence in depth: mode separation re-checked per item
             if not _mode_allows(doc, mode):
                 continue
+
+            key = provision_key(doc, section)
+
+            # Pre-Agent 2: the same provision from another edition /
+            # translation already accepted for this clause
+            twin = next((
+                (position, other) for position, other in enumerate(items)
+                if key and item_keys[position] == key
+                and other.source_document_id != doc.document_id
+            ), None)
+            if twin is not None:
+                position, other = twin
+                other_section = item_sections[position]
+                similarity = _wording_similarity(
+                    section["content"], other_section["content"])
+                if similarity >= EQUIVALENT_SIMILARITY:
+                    # Equivalent wording: shown once, more reliable first
+                    candidate = _source_ref(doc, profile, index, section,
+                                            similarity)
+                    held = _source_ref_from_item(other, similarity)
+                    if (
+                        _reliability(candidate) > _reliability(held)
+                        and position not in pending_swaps
+                    ):
+                        pending_swaps[position] = (
+                            score, matched, doc, index, section, skip, held)
+                    else:
+                        other.equivalent_sources.append(candidate)
+                    continue
 
             items.append(EvidenceItem(
                 source_document_id=doc.document_id,
@@ -815,8 +1080,85 @@ def retrieve_clause_evidence(
                 jurisdiction=doc.jurisdiction,
                 verification_status=doc.verification_status,
                 is_demo=doc.is_demo,
-                source_label=_source_label(doc, confirmed),
+                source_label=_source_label(
+                    doc, confirmed, text_status.get(doc.document_id)
+                ),
+                section_number=section.get("section_number"),
+                chapter=section.get("chapter"),
+                provision_type=section.get("provision_type"),
+                amends=section.get("amends"),
+                text_status=text_status.get(doc.document_id),
+                source_title_at_indexing=doc.indexed_title,
+                metadata_updated_at=doc.metadata_updated_at,
+                **_provenance(doc, profile, act_keys),
             ))
+            item_keys.append(key)
+            item_sections.append(section)
+            seen_text[fingerprint] = len(items) - 1
+
+        # Equivalent passages where the later one is more reliable
+        for position, swap in pending_swaps.items():
+            score, matched, doc, index, section, skip, held = swap
+            content = section["content"]
+            excerpt = _excerpt(content, weights, skip)
+            if not excerpt or excerpt not in content:
+                items[position].equivalent_sources.append(
+                    _source_ref_from_item(items[position], held["similarity"]))
+                continue
+            replaced = items[position]
+            profile = profiles.get(doc.document_id, {})
+            items[position] = EvidenceItem(
+                **{
+                    **replaced.model_dump(),
+                    **_provenance(doc, profile, act_keys),
+                    "source_document_id": doc.document_id,
+                    "source_title": doc.title,
+                    "version": doc.version,
+                    "section_id": f"{doc.document_id}:v{doc.version}:s{index}",
+                    "section_index": index,
+                    "section_heading": section["heading"],
+                    "excerpt": excerpt,
+                    "excerpt_is_full_section": excerpt == content.strip(),
+                    "page_start": section.get("page_start"),
+                    "page_end": section.get("page_end"),
+                    "relevance_score": round(max(score, replaced.relevance_score), 2),
+                    "matched_terms": sorted(set(matched) | set(replaced.matched_terms)),
+                    "verification_status": doc.verification_status,
+                    "is_demo": doc.is_demo,
+                    "source_label": _source_label(
+                        doc, confirmed, text_status.get(doc.document_id)),
+                    "section_number": section.get("section_number"),
+                    "chapter": section.get("chapter"),
+                    "provision_type": section.get("provision_type"),
+                    "amends": section.get("amends"),
+                    "text_status": text_status.get(doc.document_id),
+                    "source_title_at_indexing": doc.indexed_title,
+                    "metadata_updated_at": doc.metadata_updated_at,
+                    "equivalent_sources": [held] + replaced.equivalent_sources,
+                }
+            )
+            items[position].conflict_warnings.append(
+                "Equivalent wording also appears in "
+                f"'{held['source_title']}'; this source was preferred because "
+                "of its stated review status / text status / coverage (not "
+                "its upload date)."
+            )
+            item_sections[position] = section
+
+        _annotate_related(items, item_keys, item_sections, by_provision,
+                          amendments, profiles, act_keys)
+
+        prep = preparations[number]
+        empty_note = "No indexed section was relevant enough to show."
+        if (
+            not items and prep.clause_language == "bn"
+            and not prep.cross_language_search
+        ):
+            empty_note = (
+                "This Bangla clause could not be searched against the "
+                "English legal sources (no English search terms were "
+                "available). This does not mean the clause is lawful."
+            )
 
         clause_results.append(ClauseEvidence(
             **base,
@@ -825,9 +1167,7 @@ def retrieve_clause_evidence(
             retrieval_status=(
                 "evidence_found" if items else "no_relevant_evidence"
             ),
-            note=None if items else (
-                "No indexed section was relevant enough to show."
-            ),
+            note=None if items else empty_note,
         ))
 
     return EvidenceReport(
@@ -839,7 +1179,151 @@ def retrieve_clause_evidence(
         eligible_source_count=len(eligible),
         excluded_by_mode_count=excluded_by_mode,
         clauses=clause_results,
+        query_llm_calls=prepared_queries.llm_calls if prepared_queries else 0,
     )
+
+
+def _provenance(doc, profile, act_keys) -> dict:
+    _key, year = act_keys.get(doc.document_id, (None, None))
+    return dict(
+        agreement_categories=list(doc.agreement_types),
+        act_number=profile.get("detected_act_number"),
+        act_year=year,
+        document_language=profile.get("language"),
+        coverage=profile.get("coverage"),
+        document_role=profile.get("document_role"),
+        official_source_url=doc.official_source_url,
+    )
+
+
+def _source_ref_from_item(item: EvidenceItem, similarity=None) -> dict:
+    ref = {
+        "document_id": item.source_document_id,
+        "source_title": item.source_title,
+        "version": item.version,
+        "section_id": item.section_id,
+        "section_number": item.section_number,
+        "section_title": None,
+        "text_status": item.text_status,
+        "coverage": item.coverage,
+        "verification_status": item.verification_status,
+    }
+    if similarity is not None:
+        ref["similarity"] = similarity
+    return ref
+
+
+def _norm_title(value) -> str:
+    return " ".join(_terms(value or ""))
+
+
+def _annotate_related(items, item_keys, item_sections, by_provision,
+                      amendments, profiles, act_keys):
+    """
+    Attach, without changing ranking or text:
+    - the same provision in other editions / translations (equivalent
+      or different wording), with an explicit conflict warning when
+      the wording or section title differs materially;
+    - amendment instructions that target a provision, and for an
+      amendment instruction the provision it targets.
+    """
+    shown = {item.section_id for item in items}
+    for item, key, section in zip(items, item_keys, item_sections):
+        listed = {ref["section_id"] for ref in item.equivalent_sources}
+
+        if key:
+            for doc, index, other in by_provision.get(key, []):
+                if doc.document_id == item.source_document_id:
+                    continue
+                ref = _source_ref(doc, profiles.get(doc.document_id, {}),
+                                  index, other)
+                if ref["section_id"] in listed:
+                    continue
+                similarity = _wording_similarity(
+                    section["content"], other["content"])
+                ref["similarity"] = similarity
+                ref["also_retrieved"] = ref["section_id"] in shown
+                if similarity >= EQUIVALENT_SIMILARITY:
+                    item.equivalent_sources.append(ref)
+                    continue
+                item.overlapping_sources.append(ref)
+                titles_differ = (
+                    section.get("title") and other.get("title")
+                    and _norm_title(section.get("title"))
+                    != _norm_title(other.get("title"))
+                )
+                item.conflict_warnings.append(
+                    f"Section {key[1]} also appears in '{doc.title}' with "
+                    f"different wording (similarity {similarity:.2f})"
+                    + (
+                        f" and a different section title ('{other.get('title')}')"
+                        if titles_differ else ""
+                    )
+                    + ". The versions could not be reconciled automatically; "
+                    "compare both before relying on either."
+                )
+
+            for doc, index, amendment in amendments.get(key, []):
+                ref = _source_ref(doc, profiles.get(doc.document_id, {}),
+                                  index, amendment)
+                ref["amends"] = amendment.get("amends")
+                item.amended_by.append(ref)
+                item.conflict_warnings.append(
+                    f"An amendment instruction in '{doc.title}' (section "
+                    f"{amendment.get('section_number')}) targets this "
+                    "section, so this text may be outdated. Whether and "
+                    "when the amendment took effect is not determined here."
+                )
+
+        if item.provision_type == "amendment_instruction" and item.amends:
+            target_key = act_identity(item.amends.get("act"), None)[0]
+            target = by_provision.get(
+                (target_key, str(item.amends.get("section"))), [])
+            if target:
+                doc, index, principal = target[0]
+                item.amended_provision = _source_ref(
+                    doc, profiles.get(doc.document_id, {}), index, principal)
+            else:
+                item.amended_provision = {
+                    "act": item.amends.get("act"),
+                    "section_number": item.amends.get("section"),
+                    "in_repository": False,
+                }
+            item.conflict_warnings.append(
+                "This is an amendment instruction (it changes "
+                f"section {item.amends.get('section')} of "
+                f"{item.amends.get('act') or 'the principal Act'}), not the "
+                "principal provision itself."
+            )
+
+
+def retrieve_additional_evidence(
+    query: str,
+    agreement_type: str,
+    *,
+    mode: RetrievalMode = "verified",
+    jurisdiction: str = DEFAULT_JURISDICTION,
+    per_query_limit: int = DEFAULT_PER_CLAUSE_LIMIT,
+    repository: LegalRepository | None = None,
+    prepared_queries: QueryPreparationResult | None = None,
+) -> ClauseEvidence:
+    """
+    Pre-Agent 2: a follow-up search (e.g. Agent 2 asking for more
+    evidence on a topic) through the same retrieval rules, modes and
+    labels as clause retrieval. `query` is treated as one clause.
+    """
+    query = " ".join((query or "").split())[:2000]
+    intake = IntakeResult(
+        agreement_type=agreement_type, language="unknown",
+        clauses=[ExtractedClause(title=query[:100] or "query",
+                                 exact_text=query)],
+    )
+    report = retrieve_clause_evidence(
+        intake, "", mode=mode, jurisdiction=jurisdiction,
+        per_clause_limit=per_query_limit, repository=repository,
+        prepared_queries=prepared_queries,
+    )
+    return report.clauses[0]
 
 
 def _no_sources_note(mode, jurisdiction, agreement_type, excluded_by_mode):
@@ -858,6 +1342,12 @@ def _no_sources_note(mode, jurisdiction, agreement_type, excluded_by_mode):
                 "are not used in verified mode."
             )
         return note
+
+    if mode == "pending_review":
+        return (
+            f"No pending-review {jurisdiction} sources exist for "
+            f"'{agreement_type}' agreements."
+        )
 
     return (
         f"No demo {jurisdiction} sources exist for "

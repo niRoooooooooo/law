@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import BASE_DIR, ENV_FILE_LOADED, SecuritySettings
 from app.routes import auth, pages, reviews, documents, intake, legal_sources
+from app.routes import legal_analysis
 from app.security import AccessControlMiddleware, AdminSessionStore
 from app.services.ai_limits import ConcurrencyLimiter, RateLimiter
 
@@ -91,6 +92,8 @@ def create_app(settings: SecuritySettings | None = None) -> FastAPI:
     app.include_router(reviews.router)
     app.include_router(documents.router)
     app.include_router(intake.router)
+    # Phase 2A.2: local-only UI preview with fictional mock data
+    app.include_router(legal_analysis.router)
 
     # Legal Sources admin: login page, admin page and API.
     # Not registered at all unless explicitly enabled.

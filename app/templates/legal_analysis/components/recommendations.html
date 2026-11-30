@@ -1,0 +1,11 @@
+<section class="la-detail-block">
+    <h4 class="la-detail-title">{{ "Why Keep This Term" if finding.flag_type == "green" else "Recommended Action" }}</h4>
+    <p class="mb-2">{{ finding.recommendation }}</p>
+
+    {% if finding.suggested_amendment %}
+    <figure class="la-amendment mb-0">
+        <figcaption class="la-clause-caption">Suggested replacement wording</figcaption>
+        <blockquote class="la-quote la-amendment-quote mb-0">{{ finding.suggested_amendment }}</blockquote>
+    </figure>
+    {% endif %}
+</section>

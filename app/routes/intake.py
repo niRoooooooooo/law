@@ -17,6 +17,7 @@ from app.config import templates
 from app.agents.intake import run_intake_agent
 from app.services.document_parser import extract_document_text_and_pages
 from app.services.ai_limits import LimiterBusy
+from app.services.query_preparation import prepare_for_retrieval
 from app.services.clause_recovery import recover_clauses
 from app.services.clause_segmentation import segment_agreement
 from app.services.evidence_retrieval import (
@@ -186,6 +187,15 @@ async def analyze_agreement(
         # No document content in logs
         logger.error("Clause recovery failed; Agent 1 result kept.")
 
+    # Pre-Agent 2: multilingual query preparation. Only Bangla / mixed
+    # clauses with eligible sources trigger ONE batched local model call,
+    # inside the shared inference slot (busy -> glossary terms only).
+    # Never raises; Agent 1's results are unchanged.
+    mode = retrieval_mode_from_env()
+    prepared = await prepare_for_retrieval(
+        analysis, text, mode=mode, limiter=limiter
+    )
+
     # Phase 2R: legal evidence retrieval (search results only).
     # Runs after Agent 1 succeeded and outside the inference slot
     # (no Ollama call). Never raises: a failure leaves Agent 1's
@@ -194,7 +204,8 @@ async def analyze_agreement(
         retrieve_clause_evidence_safely,
         analysis,
         text,
-        mode=retrieval_mode_from_env()
+        mode=mode,
+        prepared_queries=prepared
     )
 
     # Return results to HTML

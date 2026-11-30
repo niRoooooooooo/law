@@ -1,0 +1,30 @@
+<section class="la-overview" aria-label="Findings by flag category">
+    <div class="la-flag-cards" role="group" aria-label="Flag categories">
+        {% for flag in flag_types %}
+        {% set meta = flag_meta[flag] %}
+        <button type="button"
+                class="la-flag-card la-flag-{{ flag }}"
+                id="la-card-{{ flag }}"
+                data-flag="{{ flag }}"
+                aria-expanded="false"
+                aria-controls="la-panel-{{ flag }}">
+            <svg class="la-flag-svg la-flag-svg-lg" aria-hidden="true" focusable="false">
+                <use href="#la-flag-icon"></use>
+            </svg>
+            <span class="la-card-label">{{ meta.label }}</span>
+            <span class="la-card-count">
+                {{ counts[flag] }}<span class="visually-hidden"> finding{{ "" if counts[flag] == 1 else "s" }},</span>
+            </span>
+            <span class="la-card-tagline">{{ meta.tagline }}</span>
+            <span class="la-card-action">
+                <span class="la-action-closed">View Findings</span>
+                <span class="la-action-open">Hide Findings</span>
+            </span>
+        </button>
+        {% endfor %}
+    </div>
+
+    <p class="la-select-hint text-muted text-center mt-3" id="la-select-hint">
+        Select a flag category to explore the findings.
+    </p>
+</section>

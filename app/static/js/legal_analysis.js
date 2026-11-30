@@ -1,0 +1,103 @@
+/* Phase 2A.2: Legal Analysis results page interactions.
+   Vanilla JS, no dependencies, no animations, no network requests.
+   Everything starts collapsed (hidden in the HTML). */
+(function () {
+    "use strict";
+
+    var page = document.querySelector(".la-page");
+    if (!page) {
+        return;
+    }
+
+    var cards = Array.prototype.slice.call(
+        page.querySelectorAll(".la-flag-card")
+    );
+    var hint = document.getElementById("la-select-hint");
+
+    function setExpanded(button, expanded) {
+        button.setAttribute("aria-expanded", expanded ? "true" : "false");
+        var target = document.getElementById(
+            button.getAttribute("aria-controls")
+        );
+        if (target) {
+            target.hidden = !expanded;
+        }
+    }
+
+    /* ---------- Flag categories (one open at a time) ---------- */
+
+    function selectCategory(card) {
+        var opening = card.getAttribute("aria-expanded") !== "true";
+
+        cards.forEach(function (other) {
+            setExpanded(other, false);
+        });
+
+        if (opening) {
+            setExpanded(card, true);
+        }
+        if (hint) {
+            hint.hidden = opening;
+        }
+    }
+
+    cards.forEach(function (card, index) {
+        card.addEventListener("click", function () {
+            selectCategory(card);
+        });
+
+        // Arrow keys move between the three cards (Enter/Space are
+        // handled natively by <button>)
+        card.addEventListener("keydown", function (event) {
+            var step = 0;
+            if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                step = 1;
+            } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                step = -1;
+            } else if (event.key === "Home") {
+                cards[0].focus();
+                event.preventDefault();
+                return;
+            } else if (event.key === "End") {
+                cards[cards.length - 1].focus();
+                event.preventDefault();
+                return;
+            }
+            if (step) {
+                cards[(index + step + cards.length) % cards.length].focus();
+                event.preventDefault();
+            }
+        });
+    });
+
+    /* ---------- Findings and evidence (independent toggles) ---------- */
+
+    page.addEventListener("click", function (event) {
+        var toggle = event.target.closest(
+            ".la-finding-toggle, .la-evidence-toggle"
+        );
+        if (!toggle || !page.contains(toggle)) {
+            return;
+        }
+        setExpanded(toggle, toggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    // Escape inside an open category closes it and returns focus to
+    // its card
+    page.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") {
+            return;
+        }
+        var panel = event.target.closest(".la-panel");
+        if (!panel) {
+            return;
+        }
+        var card = document.querySelector(
+            '.la-flag-card[aria-controls="' + panel.id + '"]'
+        );
+        if (card && card.getAttribute("aria-expanded") === "true") {
+            selectCategory(card);
+            card.focus();
+        }
+    });
+}());

@@ -5,7 +5,7 @@ from typing import Literal
 from app.services.legal_repository import LegalRepository
 
 
-SearchMode = Literal["demo", "verified"]
+SearchMode = Literal["demo", "verified", "pending_review"]
 
 
 def search_legal_sections(
@@ -17,7 +17,7 @@ def search_legal_sections(
     repository: LegalRepository | None = None,
 ) -> list[dict]:
 
-    if mode not in ("demo", "verified"):
+    if mode not in ("demo", "verified", "pending_review"):
         raise ValueError("Invalid search mode.")
 
     if not query.strip():
@@ -40,12 +40,21 @@ def search_legal_sections(
         if document.jurisdiction != jurisdiction:
             continue
 
-        if document.agreement_type != agreement_type:
+        # Pre-Agent 2: a source may serve several categories
+        # (eligibility only, not legal applicability)
+        if agreement_type not in document.agreement_types:
             continue
 
         # Keep fictional and verified laws separate
         if mode == "demo":
             if not document.is_demo:
+                continue
+        elif mode == "pending_review":
+            # Phase L1.1: explicit testing with unverified real sources
+            if document.is_demo:
+                continue
+
+            if document.verification_status != "pending_legal_review":
                 continue
         else:
             if document.is_demo:

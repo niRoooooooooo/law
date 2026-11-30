@@ -1,0 +1,90 @@
+<div class="la-panels">
+    {% for flag in flag_types %}
+    {% set meta = flag_meta[flag] %}
+    {% set findings = findings_by_flag[flag] %}
+    <section class="la-panel la-flag-{{ flag }}"
+             id="la-panel-{{ flag }}"
+             aria-labelledby="la-panel-title-{{ flag }}"
+             hidden>
+        <h3 class="h5 la-panel-title" id="la-panel-title-{{ flag }}" tabindex="-1">
+            <svg class="la-flag-svg" aria-hidden="true" focusable="false"><use href="#la-flag-icon"></use></svg>
+            {{ meta.label }} — {{ meta.tagline }}
+        </h3>
+
+        {% if findings %}
+        <ul class="la-finding-list list-unstyled mb-0">
+            {% for finding in findings %}
+            <li class="la-finding card mb-3" id="la-finding-{{ finding.finding_id }}">
+                <button type="button"
+                        class="la-finding-toggle"
+                        aria-expanded="false"
+                        aria-controls="la-details-{{ finding.finding_id }}">
+                    <span class="la-finding-head">
+                        <svg class="la-flag-svg" aria-hidden="true" focusable="false"><use href="#la-flag-icon"></use></svg>
+                        <span class="visually-hidden">{{ meta.label[:-1] }}:</span>
+                        <span class="la-finding-title">{{ finding.title }}</span>
+                        <span class="la-chevron" aria-hidden="true"></span>
+                    </span>
+                    <span class="la-finding-ref">
+                        {% for clause in finding.original_clause %}Clause {{ clause.number }}{% if not loop.last %}, {% endif %}{% endfor %}
+                        — Page{{ "s" if finding.page_references|length > 1 else "" }}
+                        {{ finding.page_references|join(", ") }}
+                    </span>
+                    <span class="la-finding-line">
+                        <strong>{{ meta.why_label }}:</strong> {{ finding.short_explanation }}
+                    </span>
+                    <span class="la-finding-line">
+                        <strong>{{ meta.future_label }}:</strong> {{ finding.future_implication }}
+                    </span>
+                </button>
+
+                <div class="la-finding-details" id="la-details-{{ finding.finding_id }}" hidden>
+
+                    <section class="la-detail-block">
+                        <h4 class="la-detail-title">Original Contractual Clause{{ "s" if finding.original_clause|length > 1 else "" }}</h4>
+                        {% for clause in finding.original_clause %}
+                        <figure class="la-clause mb-2">
+                            <figcaption class="la-clause-caption">
+                                Clause {{ clause.number }}: {{ clause.title }}
+                                <span class="text-muted">(page {{ clause.page }})</span>
+                            </figcaption>
+                            <blockquote class="la-quote mb-0">{{ clause.text }}</blockquote>
+                        </figure>
+                        {% endfor %}
+                    </section>
+
+                    <section class="la-detail-block">
+                        <h4 class="la-detail-title">Detailed Reasoning</h4>
+                        <p class="la-basis-tag mb-2">
+                            <span class="badge la-badge-basis">{{ finding.basis }}</span>
+                        </p>
+                        <dl class="la-reasoning mb-0">
+                            <dt>Why this flag</dt>
+                            <dd>{{ finding.detailed_reasoning.why }}</dd>
+                            <dt>Contractual obligations</dt>
+                            <dd>{{ finding.detailed_reasoning.obligations }}</dd>
+                            <dt>Affected party</dt>
+                            <dd>{{ finding.affected_party }}</dd>
+                            <dt>Potential consequences</dt>
+                            <dd>{{ finding.detailed_reasoning.consequences }}</dd>
+                            <dt>Uncertainties</dt>
+                            <dd>{{ finding.detailed_reasoning.uncertainties }}</dd>
+                        </dl>
+                    </section>
+
+                    {% include "legal_analysis/components/legal_evidence.html" %}
+
+                    {% include "legal_analysis/components/recommendations.html" %}
+
+                    {% include "legal_analysis/components/verification_status.html" %}
+
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="la-empty text-muted mb-0">{{ meta.empty }}</p>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>

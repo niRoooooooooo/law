@@ -1,0 +1,27 @@
+<div class="alert alert-warning la-demo-notice" role="note">
+    <strong>{{ demo_notice }}</strong>
+</div>
+
+<section class="card p-4 mb-4 la-summary" aria-labelledby="la-summary-title">
+    <h3 class="h5 mb-3" id="la-summary-title">{{ agreement.title }}</h3>
+
+    <dl class="row mb-0 la-summary-list">
+        <dt class="col-sm-5 col-md-4">Agreement type</dt>
+        <dd class="col-sm-7 col-md-8">{{ agreement.agreement_type }}</dd>
+
+        <dt class="col-sm-5 col-md-4">Country / jurisdiction</dt>
+        <dd class="col-sm-7 col-md-8">{{ agreement.jurisdiction }}</dd>
+
+        <dt class="col-sm-5 col-md-4">Your role</dt>
+        <dd class="col-sm-7 col-md-8">{{ agreement.user_role or "Not provided" }}</dd>
+
+        <dt class="col-sm-5 col-md-4">Extracted clauses</dt>
+        <dd class="col-sm-7 col-md-8">{{ agreement.total_clauses }}</dd>
+
+        <dt class="col-sm-5 col-md-4">Analyzed clauses</dt>
+        <dd class="col-sm-7 col-md-8">{{ agreement.analysed_clauses }}</dd>
+
+        <dt class="col-sm-5 col-md-4">Analysis status</dt>
+        <dd class="col-sm-7 col-md-8">{{ agreement.analysis_status }}</dd>
+    </dl>
+</section>

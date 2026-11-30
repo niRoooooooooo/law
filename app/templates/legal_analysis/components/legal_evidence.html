@@ -1,0 +1,75 @@
+{% set evidence = finding.legal_evidence %}
+{% set verified = evidence | selectattr("status", "equalto", "verified_supporting") | list %}
+<section class="la-detail-block la-legal-basis">
+    <h4 class="la-detail-title">Legal Basis</h4>
+
+    <dl class="la-reasoning mb-2">
+        <dt>Applicable country / jurisdiction</dt>
+        <dd>{{ finding.jurisdiction }}</dd>
+        <dt>Legal applicability</dt>
+        <dd>{{ finding.legal_applicability }}</dd>
+    </dl>
+
+    {% if not verified %}
+    <div class="la-insufficient" role="note">
+        {{ insufficient_evidence_message }}
+    </div>
+    {% if finding.flag_type != "green" %}
+    <p class="small text-muted mt-2 mb-0">
+        Consequences above are contractual possibilities, not confirmed statutory violations.
+    </p>
+    {% endif %}
+    {% endif %}
+
+    {% if evidence %}
+    <button type="button"
+            class="btn btn-sm btn-outline-secondary la-evidence-toggle mt-3"
+            aria-expanded="false"
+            aria-controls="la-evidence-{{ finding.finding_id }}">
+        <span class="la-action-closed">Show retrieved evidence ({{ evidence|length }})</span>
+        <span class="la-action-open">Hide retrieved evidence</span>
+    </button>
+
+    <div class="la-evidence-list mt-3" id="la-evidence-{{ finding.finding_id }}" hidden>
+        {% for item in evidence %}
+        <article class="la-evidence la-evidence-{{ item.status }}">
+            <p class="mb-2">
+                {% if item.status == "rejected" %}
+                <span class="badge la-badge-rejected">Rejected — irrelevant or inapplicable</span>
+                {% elif item.status == "verified_supporting" %}
+                <span class="badge la-badge-verified">Verified legal source</span>
+                {% else %}
+                <span class="badge la-badge-demo-evidence">Fictional demonstration evidence</span>
+                {% endif %}
+                {% if item.is_demo %}
+                <span class="badge la-badge-demo">{{ demo_source_label }}</span>
+                {% endif %}
+            </p>
+
+            <dl class="la-evidence-meta mb-2">
+                <dt>Source</dt>
+                <dd>{{ item.source_title }}</dd>
+                <dt>Section / provision</dt>
+                <dd>{{ item.section }}</dd>
+                <dt>Source ID / version</dt>
+                <dd><code>{{ item.document_id }}</code> · v{{ item.version }}</dd>
+                <dt>Verification status</dt>
+                <dd>{{ item.verification_status }}</dd>
+                <dt>Source jurisdiction</dt>
+                <dd>{{ item.jurisdiction }}</dd>
+                <dt>Relevance</dt>
+                <dd>{{ item.relevance }}</dd>
+                <dt>Applicability</dt>
+                <dd>{{ item.applicability }}</dd>
+            </dl>
+
+            <blockquote class="la-quote la-source-quote">{{ item.excerpt }}</blockquote>
+
+            <p class="small mb-0"><strong>How it relates to the clause:</strong> {{ item.explanation }}</p>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="small text-muted mt-2 mb-0">No legal source was retrieved for this finding.</p>
+    {% endif %}
+</section>
