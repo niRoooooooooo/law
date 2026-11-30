@@ -1,0 +1,70 @@
+{
+ "_note": "Copy (read-only export) of the section text of the fictional 'Demo House Rent Law' demo source (v1) for ranking regression tests. Not law.",
+ "title": "Demo House Rent Law",
+ "sections": [
+  {
+   "heading": "Document introduction",
+   "content": "FICTIONAL DEMO - NOT BANGLADESH LAW - NOT LEGAL ADVICE\nTL-DEMO-BD-RENT-001  |  Page 1\nTOR LAWYER / TEST DOCUMENT\nModel Residential Tenancy Rules\nFictional legal-source document for exercising PDF upload, section extraction, search, and\ncitation workflows.\nSIMULATION ONLY. This is an invented set of rules, not a statute, regulation, government\npublication, or legal authority in Bangladesh or any other country. Never use it to give\nreal-world legal advice.\nSource ID\nTL-DEMO-BD-RENT-001\nDocument version\n1.0\nJurisdiction\nBD (simulated only)\nAgreement type\nhouse_rent\nSource status\nDEMO / UNVERIFIED\nIssued for testing\n20 November 2026\nSource\ncategory\nUser-uploaded sample PDF\nAuthority\nNone - fictional\nPurpose and interpretation\nThis document deliberately resembles a simple legal instrument, with defined terms, duties, exceptions,\ntimelines, evidence requirements, and remedies. Every rule and numerical threshold below is invented\nfor testing. References such as \"Section 4\" are internal to this fictional source."
+  },
+  {
+   "heading": "Section 1: Scope and applicability",
+   "content": "(1) These fictional rules apply only to simulated residential house-rent agreements designated for\ntesting in Tor Lawyer.\n(2) Commercial premises, hotel stays, and employment accommodation are outside the scope of these\nsimulated rules.\n(3) If a simulated agreement conflicts with a rule expressly marked as mandatory in this document, the\nfictional rule takes precedence within the demo environment only."
+  },
+  {
+   "heading": "Section 2: Definitions",
+   "content": "(1) \"Landlord\" means a person identified in a simulated tenancy agreement as providing premises for\nrent; \"tenant\" means the person identified as occupying the premises.\n(2) \"Security deposit\" means refundable money held as security against documented obligations;\n\"written notice\" means a dated message delivered in a manner acknowledged by the recipient.\n(3) A \"day\" means a calendar day unless this fictional source expressly says otherwise."
+  },
+  {
+   "heading": "Section 3: Written agreement and required particulars",
+   "content": "(1) A simulated tenancy agreement should identify both parties, the full property address, start date,\nrent, payment method, deposit, and notice addresses.\nFICTIONAL DEMO - NOT BANGLADESH LAW - NOT LEGAL ADVICE\nTL-DEMO-BD-RENT-001  |  Page 2\n(2) The landlord should provide the tenant with a readable copy of the signed agreement within 3 days\nof execution.\n(3) An omitted item shall be flagged as \"missing information\" by the demo reviewer; it must not\nautomatically be described as unlawful."
+  },
+  {
+   "heading": "Section 4: Security deposit and return",
+   "content": "(1) For this fictional test, the initial security deposit must not exceed two months of base rent.\n(2) After the tenant vacates and returns the keys, the landlord must return the undisputed deposit\nbalance within 14 calendar days.\n(3) Deductions are allowed only for unpaid rent, unpaid utilities attributable to the tenant, or damage\nbeyond ordinary wear and tear. A written itemized deduction statement must accompany the return.\n(4) A term allowing the landlord to keep every deposit regardless of circumstances conflicts with this\nfictional Section 4."
+  },
+  {
+   "heading": "Section 5: Rent payment and proof",
+   "content": "(1) Rent is due on the date expressly written in the agreement. If no date is stated, the due date is the\nfifth day of each month for demo scoring.\n(2) The landlord should give a receipt or electronic acknowledgment within 2 days after payment.\n(3) A late-fee provision must be plainly written in the agreement; this fictional source does not create a\ndefault late fee."
+  },
+  {
+   "heading": "Section 6: Rent increases",
+   "content": "(1) A rent increase must be communicated by written notice at least 60 days before it takes effect.\n(2) For fictional testing only, total base-rent increases may not exceed 10 percent within any 12-month\nperiod.\n(3) A clause permitting rent to change at the landlord's sole discretion without notice conflicts with this\nfictional Section 6."
+  },
+  {
+   "heading": "Section 7: Utilities and shared charges",
+   "content": "(1) The agreement should say whether electricity, water, gas, internet, and shared-building charges are\nincluded in rent or paid separately.\n(2) Where a tenant must reimburse metered utility charges, the landlord must provide the underlying\nbill or a written calculation.\n(3) A charge with no written basis should be flagged for clarification, not assumed valid or invalid."
+  },
+  {
+   "heading": "Section 8: Repairs, maintenance, and habitability",
+   "content": "(1) For this demo, the landlord is responsible for major structural defects, roof leaks, and failures of\nbuilt-in essential plumbing not caused by tenant misuse.\n(2) The tenant is responsible for ordinary cleanliness and minor damage caused by the tenant or guests.\n(3) A written report of an urgent loss of running water must receive a response within 24 hours. All other\nrepair requests should receive a response within 7 days.\nFICTIONAL DEMO - NOT BANGLADESH LAW - NOT LEGAL ADVICE\nTL-DEMO-BD-RENT-001  |  Page 3\n(4) A blanket clause shifting every repair, including major structural failures, to the tenant conflicts with\nthis fictional Section 8."
+  },
+  {
+   "heading": "Section 9: Landlord entry and privacy",
+   "content": "(1) Except in an immediate emergency, the landlord must provide at least 24 hours' written notice\nbefore entering the rented home.\n(2) Nonemergency visits should occur between 9:00 a.m. and 6:00 p.m. at a reasonable time.\n(3) A clause permitting entry at any time without reason or notice conflicts with this fictional Section 9."
+  },
+  {
+   "heading": "Section 10: Tenant termination and notice",
+   "content": "(1) A tenant may end a periodic tenancy by giving at least 30 calendar days' written notice, unless the\nparties mutually agree in writing to an earlier date.\n(2) A tenant terminating early should pay rent accrued through the lawful termination date under the\nfictional agreement.\n(3) The agreement should identify how written notice is served and how keys are returned."
+  },
+  {
+   "heading": "Section 11: Landlord termination and prohibited eviction",
+   "content": "(1) Under these fictional rules, a landlord must provide at least 60 calendar days' written notice for\nordinary termination at the end of a tenancy period.\n(2) For serious documented breach, the landlord must give a written description of the breach and 10\ncalendar days to cure it before initiating a simulated dispute process.\n(3) Lockouts, removal of belongings, and deliberate utility disconnection are prohibited methods of\nenforcement within the demo scenario."
+  },
+  {
+   "heading": "Section 12: Renewal and handover",
+   "content": "(1) Any renewal should state the new term, base rent, and whether the existing deposit carries forward.\n(2) On move-out, both parties should prepare a dated property condition record and, if possible,\nexchange photographs.\n(3) Ordinary wear and tear alone is not a permitted deposit deduction under fictional Section 4."
+  },
+  {
+   "heading": "Section 13: Disputes and evidence",
+   "content": "(1) Parties should first exchange a written description of the dispute and supporting evidence, including\npayment receipts, notices, and dated photographs.\n(2) For this fictional system, either party may request mediation after 7 days without resolution.\n(3) This document creates no actual court, tribunal, government agency, or enforceable claim."
+  },
+  {
+   "heading": "Section 14: Evaluation guidance for the Tor Lawyer demo",
+   "content": "(1) The reviewer should report the exact section number and quote the source passage supporting each\nflagged conflict.\n(2) Missing clauses and ambiguous language should be labelled separately from explicit conflicts.\nFICTIONAL DEMO - NOT BANGLADESH LAW - NOT LEGAL ADVICE\nTL-DEMO-BD-RENT-001  |  Page 4\n(3) A result based on this document must prominently display \"FICTIONAL DEMO SOURCE - NOT LEGAL\nADVICE\" and must not be included in a real-law assessment.\n(4) If no relevant passage is retrieved, the reviewer should say \"No supporting provision found\" rather\nthan invent a citation."
+  },
+  {
+   "heading": "Section 15: Version and replacement controls",
+   "content": "(1) This document is version 1.0, identified by source ID TL-DEMO-BD-RENT-001.\n(2) A replacement upload may create version 2.0 for test purposes. Older versions should remain\navailable for historical report traceability.\n(3) A fictional document must never be promoted to lawyer-verified status without independent\nverification that the underlying text is authentic and legally current.\nEnd of fictional legal source\nUse with Tor Lawyer admin upload: Jurisdiction = BD; Agreement type = House Rent; Demo/test\ndocument = Yes. This document is purposely text-based (not scanned), so a PDF parser should be able\nto extract its headings and section text."
+  }
+ ]
+}

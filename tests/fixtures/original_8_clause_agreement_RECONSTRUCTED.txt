@@ -1,0 +1,32 @@
+RECONSTRUCTED TEST FIXTURE - NOT THE ORIGINAL AGREEMENT TEXT
+The original user-provided agreement text was not available locally.
+This fixture contains ONLY the eight clause headings and the two amounts
+supplied in the Phase 2R.1 brief (BDT 15,000 monthly rent, BDT 30,000
+security deposit). No other terms were added. "[...]" marks clause text
+that was not available; it contains no words, so retrieval uses only the
+supplied headings and amounts. Replace with the original text for a full
+evaluation.
+
+1. Premises
+[...]
+
+2. Agreement Period
+[...]
+
+3. Monthly Rent
+The monthly rent is BDT 15,000. [...]
+
+4. Security Deposit
+The security deposit is BDT 30,000. [...]
+
+5. Utilities
+[...]
+
+6. Repairs and Maintenance
+[...]
+
+7. Early Termination
+[...]
+
+8. Signatures and Witnesses
+[...]
