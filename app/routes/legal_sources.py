@@ -15,11 +15,22 @@ from fastapi import (
     Query,
     UploadFile,
 )
-from pydantic import ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
-from app.schemas.legal_source import LegalSourceCreate
+from app.schemas.legal_source import AgreementType, LegalSourceCreate
 from app.security import require_admin
-from app.services.legal_repository import LegalRepository
+from app.services.legal_repository import (
+    DeletionBlocked,
+    LegalRepository,
+    LegalSourceConflict,
+)
 
 
 MAX_FILE_SIZE = 15 * 1024 * 1024
@@ -116,8 +127,13 @@ def upload_legal_source(
         "employment",
         "service"
     ] = Form(...),
-    is_demo: bool = Form(True),
-    file: UploadFile = File(...)
+    # Phase L1.1: real legislation by default (pending legal
+    # review); fictional test material must be marked explicitly
+    is_demo: bool = Form(False),
+    file: UploadFile = File(...),
+    # Pre-Agent 2: additional categories the source may be searched
+    # for (optional; agreement_type stays the primary category)
+    agreement_types: list[AgreementType] = Form(default=[]),
 ):
 
     try:
@@ -125,6 +141,7 @@ def upload_legal_source(
             title=title,
             jurisdiction=jurisdiction,
             agreement_type=agreement_type,
+            agreement_types=agreement_types,
             is_demo=is_demo
         )
 
@@ -161,18 +178,55 @@ def upload_legal_source(
     }
 
 
-# List all current legal documents
+# List legal documents (current versions). Phase L1: archived
+# documents are included and marked; optional filters.
 @router.get("/")
-def list_legal_sources():
+def list_legal_sources(
+    q: str = Query(default="", max_length=200),
+    agreement_type: Literal[
+        "", "house_rent", "employment", "service"
+    ] = Query(default=""),
+    verification_status: Literal[
+        "", "demo", "pending_legal_review", "lawyer_verified"
+    ] = Query(default=""),
+    status: Literal["all", "active", "archived"] = Query(default="all"),
+):
 
-    documents = repository.list_documents()
+    needle = " ".join(q.split()).casefold()
+    documents = []
+
+    for doc in repository.list_documents(include_archived=True):
+
+        if needle and needle not in doc.title.casefold():
+            continue
+        if agreement_type and agreement_type not in doc.agreement_types:
+            continue
+        if (
+            verification_status
+            and doc.verification_status != verification_status
+        ):
+            continue
+        if status == "active" and doc.archived:
+            continue
+        if status == "archived" and not doc.archived:
+            continue
+
+        data = repository.get_document(doc.document_id)
+        item = doc.model_dump(mode="json")
+        item["section_count"] = len(data["sections"])
+        item["file_format"] = (
+            Path(doc.original_filename).suffix.lstrip(".").upper()
+        )
+        item["version_count"] = len(
+            repository.version_numbers(doc.document_id)
+        )
+        documents.append(item)
+
+    documents.sort(key=lambda d: (d["archived"], d["title"].casefold()))
 
     return {
         "total": len(documents),
-        "documents": [
-            doc.model_dump(mode="json")
-            for doc in documents
-        ]
+        "documents": documents
     }
 
 
@@ -225,6 +279,12 @@ def replace_legal_source(
                 detail="Legal source not found."
             )
 
+        except LegalSourceConflict as error:
+            raise HTTPException(
+                status_code=409,
+                detail=str(error)
+            ) from error
+
         except ValueError as error:
             raise HTTPException(
                 status_code=422,
@@ -235,3 +295,213 @@ def replace_legal_source(
         "message": "New document version activated.",
         "document": record.model_dump(mode="json")
     }
+
+
+# ------------------------------------------
+# Phase L1: archive, restore and permanent deletion
+# (admin only: router dependency + AccessControlMiddleware,
+# which also requires the CSRF header for browser sessions)
+# ------------------------------------------
+
+def _not_found() -> HTTPException:
+    return HTTPException(status_code=404, detail="Legal source not found.")
+
+
+@router.post("/{document_id}/archive")
+def archive_legal_source(document_id: UUID):
+
+    try:
+        record = repository.archive_document(str(document_id))
+    except FileNotFoundError:
+        raise _not_found()
+    except LegalSourceConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    return {
+        "message": (
+            "Legal source archived. It is no longer used for legal "
+            "evidence retrieval; its files and history are kept."
+        ),
+        "document": record.model_dump(mode="json"),
+    }
+
+
+@router.post("/{document_id}/restore")
+def restore_legal_source(document_id: UUID):
+
+    try:
+        record = repository.restore_document(str(document_id))
+    except FileNotFoundError:
+        raise _not_found()
+    except LegalSourceConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+    return {
+        "message": (
+            "Legal source restored with its existing verification "
+            f"status ({record.verification_status})."
+        ),
+        "document": record.model_dump(mode="json"),
+    }
+
+
+# Phase L1.1: demo <-> pending-review classification correction
+class ClassificationRequest(BaseModel):
+    verification_status: Literal["demo", "pending_legal_review"]
+
+
+@router.post("/{document_id}/classification")
+def reclassify_legal_source(
+    document_id: UUID,
+    request: ClassificationRequest
+):
+
+    try:
+        record = repository.reclassify_document(
+            str(document_id), request.verification_status
+        )
+    except FileNotFoundError:
+        raise _not_found()
+    except LegalSourceConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    label = (
+        "Demo (fictional)" if record.is_demo
+        else "Pending legal review (real, not verified)"
+    )
+    return {
+        "message": (
+            f"Classification set to {label}. Files, sections and "
+            "version history are unchanged."
+        ),
+        "document": record.model_dump(mode="json"),
+    }
+
+
+# Phase L2.1: title / agreement type correction
+class MetadataUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=3, max_length=200)
+    agreement_type: AgreementType
+    # Pre-Agent 2: optional full category list (must include
+    # agreement_type); omitted = keep the current extra categories
+    agreement_types: list[AgreementType] | None = Field(
+        default=None, min_length=1, max_length=3
+    )
+    # Values shown to the administrator when the form was opened
+    expected_title: str = Field(min_length=1, max_length=200)
+    expected_agreement_type: AgreementType
+    # Explicit confirmation of the reviewed change
+    confirm: Literal[True]
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+            raise ValueError("Title contains control characters.")
+        value = " ".join(value.split())
+        if len(value) < 3:
+            raise ValueError("Title must have at least 3 characters.")
+        return value
+
+    @model_validator(mode="after")
+    def primary_in_types(self):
+        if self.agreement_types is not None:
+            if len(set(self.agreement_types)) != len(self.agreement_types):
+                raise ValueError("Agreement categories must be unique.")
+            if self.agreement_type not in self.agreement_types:
+                raise ValueError(
+                    "The primary agreement type must be one of the "
+                    "selected categories."
+                )
+        return self
+
+
+@router.post("/{document_id}/metadata")
+def update_legal_source_metadata(
+    document_id: UUID,
+    request: MetadataUpdateRequest
+):
+
+    try:
+        record = repository.update_metadata(
+            str(document_id),
+            title=request.title,
+            agreement_type=request.agreement_type,
+            expected_title=request.expected_title,
+            expected_agreement_type=request.expected_agreement_type,
+            agreement_types=request.agreement_types,
+        )
+    except FileNotFoundError:
+        raise _not_found()
+    except LegalSourceConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422, detail="Invalid title or agreement type."
+        ) from error
+
+    return {
+        "message": (
+            "Metadata updated. Files, indexed sections, version history, "
+            "verification status and archive state are unchanged; the "
+            "previous values are kept in the change history."
+        ),
+        "document": record.model_dump(mode="json"),
+    }
+
+
+@router.get("/{document_id}/metadata-history")
+def legal_source_metadata_history(document_id: UUID):
+
+    try:
+        return {"history": repository.metadata_history(str(document_id))}
+    except FileNotFoundError:
+        raise _not_found()
+
+
+@router.get("/{document_id}/deletion-preview")
+def legal_source_deletion_preview(document_id: UUID):
+
+    try:
+        return repository.deletion_plan(str(document_id))
+    except FileNotFoundError:
+        raise _not_found()
+
+
+class DeleteRequest(BaseModel):
+    # The administrator must type the exact document title
+    confirm_title: str = Field(min_length=1, max_length=200)
+
+
+@router.delete("/{document_id}")
+def delete_legal_source(document_id: UUID, body: DeleteRequest):
+
+    try:
+        result = repository.delete_document(
+            str(document_id), body.confirm_title
+        )
+    except FileNotFoundError:
+        raise _not_found()
+    except DeletionBlocked as error:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Permanent deletion is blocked: "
+                + " ".join(error.reasons)
+                + " Archive this source instead."
+            ),
+        ) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+
+    return {
+        "message": "Legal source permanently deleted.",
+        "result": result,
+    }
+

@@ -126,6 +126,9 @@
                 <strong>Sources searched:</strong>
                 {% if evidence.mode == "demo" %}
                     demo sources only (fictional test material)
+                {% elif evidence.mode == "pending_review" %}
+                    UNVERIFIED sources pending legal review only
+                    (development testing; not authoritative law)
                 {% else %}
                     lawyer-verified sources only
                 {% endif %}
@@ -202,3 +205,4 @@
 </div>
 
 {% endblock %}
+
