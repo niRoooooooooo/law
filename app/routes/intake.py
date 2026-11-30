@@ -25,6 +25,7 @@ from app.services.evidence_retrieval import (
     retrieve_clause_evidence_safely,
 )
 from app.security import AI_BUSY_MESSAGE, AI_BUSY_RETRY_SECONDS
+from app.services.analysis_view import role_needed, role_options
 
 
 router = APIRouter()
@@ -212,8 +213,11 @@ async def analyze_agreement(
     # the legal analysis without re-extracting the agreement
     intake_id = None
     store = getattr(request.app.state, "intake_store", None)
+    role_choices = []
     if store is not None and analysis.clauses:
         intake_id = store.put(analysis, text)
+        if role_needed(analysis.user_role):
+            role_choices = role_options(analysis.agreement_type, analysis.parties)
 
     # Return results to HTML
     return templates.TemplateResponse(
@@ -224,6 +228,7 @@ async def analyze_agreement(
             "character_count": len(text),
             "evidence": evidence,
             "recovery": recovery,
-            "intake_id": intake_id
+            "intake_id": intake_id,
+            "role_choices": role_choices
         }
     )

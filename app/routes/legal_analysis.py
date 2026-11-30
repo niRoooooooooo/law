@@ -21,7 +21,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.config import templates
 from app.services.analysis_jobs import JobBusy, run_agent2
-from app.services.analysis_view import FLAG_META, build_results_context
+from app.services.analysis_view import (
+    FLAG_META, build_results_context, resolve_role, role_needed)
 
 
 router = APIRouter()
@@ -37,7 +38,8 @@ def _job_or_404(request: Request, job_id: str):
 
 
 @router.post("/legal-analysis/jobs")
-async def start_legal_analysis(request: Request, intake_id: str = Form(...)):
+async def start_legal_analysis(request: Request, intake_id: str = Form(...),
+                               user_role: str | None = Form(None)):
     state = request.app.state
     stored = state.intake_store.get(intake_id) if _ID.match(intake_id) else None
     if stored is None:
@@ -46,13 +48,24 @@ async def start_legal_analysis(request: Request, intake_id: str = Form(...)):
             detail="These extraction results have expired. Please analyse "
                    "the agreement again.")
 
+    # Agent 1 could not tell the user's role: the user must choose it
+    role = None
+    if role_needed(stored.intake.user_role):
+        role = resolve_role(user_role, stored.intake.agreement_type,
+                            stored.intake.parties)
+        if role is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Please choose your role in the agreement before "
+                       "starting the analysis.")
+
     limiter = state.ai_inference_limiter
 
     async def runner(job, item):
         await run_agent2(job, item, limiter=limiter)
 
     try:
-        job = state.analysis_jobs.start(intake_id, stored, runner)
+        job = state.analysis_jobs.start(intake_id, stored, runner, user_role=role)
     except JobBusy:
         raise HTTPException(
             status_code=503,

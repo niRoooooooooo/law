@@ -41,3 +41,6 @@ data/legal_index/
 # Local database files
 *.db
 *.sqlite3
+
+# Saved Agent 2 results (contain clause text)
+data/analysis_results/

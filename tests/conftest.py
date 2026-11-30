@@ -11,6 +11,11 @@ os.environ["TOR_LAW_ADMIN_SESSION_MINUTES"] = "30"
 os.environ["TOR_LAW_ADMIN_COOKIE_SECURE"] = "1"
 os.environ["TOR_LAW_DEBUG"] = "0"
 
+# Agent 2 results saved by tests never go to the real data/ folder
+import tempfile  # noqa: E402
+
+os.environ["TOR_LAW_ANALYSIS_RESULTS_DIR"] = tempfile.mkdtemp(prefix="tor-law-results-")
+
 
 import pytest  # noqa: E402
 
@@ -52,4 +57,9 @@ def _no_real_agent2_model(monkeypatch):
     async def blocked(*_args, **_kwargs):
         raise RuntimeError("Model calls are disabled in tests.")
 
+    async def no_op(*_args, **_kwargs):
+        return None
+
     monkeypatch.setattr(legal_analysis, "chat_with_ollama", blocked)
+    monkeypatch.setattr(legal_analysis, "free_other_models", no_op)
+    monkeypatch.setattr(legal_analysis, "unload_model", no_op)

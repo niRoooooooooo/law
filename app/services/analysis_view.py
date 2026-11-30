@@ -88,6 +88,7 @@ def _applicability(finding: Finding) -> str:
 
 def _evidence_rows(finding: Finding, supplied) -> list[dict]:
     cited = {b.section_id: b for b in finding.legal_basis}
+    dropped = {d.section_id: d.reason for d in finding.dropped_citations}
     rows = []
     for item in supplied:
         basis = cited.get(item.section_id)
@@ -108,6 +109,7 @@ def _evidence_rows(finding: Finding, supplied) -> list[dict]:
                               else "Retrieved by keyword search; not relied on"),
             "excerpt": citation_text(item),
             "explanation": (basis.how_it_applies if basis else
+                            dropped.get(item.section_id) or
                             "The analysis judged this passage not relevant "
                             "to the clause."),
         })
@@ -134,6 +136,7 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
                                  "text": finding.original_clause}],
             "page_references": [],
             "short_explanation": finding.risk_reason,
+            "assessed_by_rule": finding.assessed_by == "rule",
             "future_implication": finding.future_consequence,
             "detailed_reasoning": {
                 "why": finding.risk_reason,
@@ -181,3 +184,43 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
         "demo_source_label": DEMO_SOURCE_LABEL,
         "insufficient_evidence_message": INSUFFICIENT_EVIDENCE_MESSAGE,
     }
+
+
+# ------------------------------------------
+# User role (asked on the intake page when Agent 1 could not tell)
+# ------------------------------------------
+
+ROLE_PAIRS = {
+    "house_rent": (("tenant", "Tenant"), ("landlord", "Landlord")),
+    "employment": (("employee", "Employee / worker"), ("employer", "Employer")),
+    "service": (("client", "Client"), ("service_provider", "Service provider")),
+}
+_UNKNOWN_ROLES = {"", "unknown", "none", "not specified", "not stated", "n/a"}
+
+
+def role_needed(user_role: str | None) -> bool:
+    return (user_role or "").strip().lower() in _UNKNOWN_ROLES
+
+
+def role_options(agreement_type: str, parties: list[str]) -> list[dict]:
+    """Dropdown options: roles for the agreement type, then party names."""
+    pairs = ROLE_PAIRS.get(agreement_type) or tuple(
+        role for pair in ROLE_PAIRS.values() for role in pair)
+    options = [{"value": key, "label": label, "role": label.split(" /")[0]}
+               for key, label in pairs]
+    for index, party in enumerate(parties[:6]):
+        name = " ".join(str(party).split())[:120]
+        if name:
+            options.append({"value": f"party-{index}",
+                            "label": f"I am {name}",
+                            "role": f"{name} (a party named in the agreement)"})
+    return options
+
+
+def resolve_role(value: str | None, agreement_type: str,
+                 parties: list[str]) -> str | None:
+    """The role text for a submitted option value; None when invalid."""
+    for option in role_options(agreement_type, parties):
+        if option["value"] == (value or "").strip():
+            return option["role"]
+    return None

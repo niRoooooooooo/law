@@ -4,17 +4,27 @@ Agent 2 background jobs (in-memory MVP store; single uvicorn worker).
 - IntakeStore keeps Agent 1's result and the agreement text server-side
   after /intake/analyze, so Agent 2 never re-extracts the agreement and
   never trusts client-supplied extraction results.
-- JobStore runs one Agent 2 analysis per intake as an asyncio task and
-  reports queued / running (clauses done / total) / done / failed.
+- JobStore runs one Agent 2 analysis per intake and user role as an
+  asyncio task and reports queued / running (clauses done / total) /
+  done / failed.
 
-Everything is lost on restart. Entries expire after STORE_TTL_SECONDS.
+Intakes and running jobs are in memory (lost on restart). Every FINISHED
+analysis is saved as data/analysis_results/<job_id>.json (result plus
+the Agent 2 input without the full agreement text) and loaded again on
+startup, so a results page keeps working after a restart. In-memory
+entries expire after STORE_TTL_SECONDS; saved results stay on disk.
 """
 
 import asyncio
+import json
 import logging
+import os
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
 
 from app.schemas.intake import IntakeResult
 
@@ -24,6 +34,16 @@ logger = logging.getLogger(__name__)
 STORE_TTL_SECONDS = 2 * 60 * 60
 MAX_INTAKES = 100
 MAX_ACTIVE_JOBS = 2
+
+_JOB_ID = re.compile(r"^[0-9a-f]{32}$")
+
+
+def analysis_results_dir() -> Path:
+    """TOR_LAW_ANALYSIS_RESULTS_DIR, default <project>/data/analysis_results."""
+    configured = os.getenv("TOR_LAW_ANALYSIS_RESULTS_DIR")
+    if configured:
+        return Path(configured)
+    return Path(__file__).resolve().parents[2] / "data" / "analysis_results"
 
 
 @dataclass
@@ -63,6 +83,7 @@ class AnalysisJob:
     job_id: str
     intake_id: str
     status: str = "queued"          # queued | running | done | failed
+    user_role: str | None = None    # chosen on the intake page (or Agent 1's)
     done: int = 0
     total: int = 0
     error: str | None = None
@@ -90,10 +111,68 @@ class JobBusy(Exception):
 class JobStore:
 
     def __init__(self, ttl: float = STORE_TTL_SECONDS,
-                 max_active: int = MAX_ACTIVE_JOBS):
+                 max_active: int = MAX_ACTIVE_JOBS,
+                 results_dir: Path | None = None):
         self.ttl = ttl
         self.max_active = max_active
+        self.results_dir = Path(results_dir) if results_dir else None
         self._jobs: dict[str, AnalysisJob] = {}
+        self.load_saved()
+
+    # -- persistence of finished results --
+
+    def _path(self, job_id: str) -> Path | None:
+        if self.results_dir is None or not _JOB_ID.match(job_id):
+            return None
+        return self.results_dir / f"{job_id}.json"
+
+    def save(self, job: AnalysisJob) -> None:
+        path = self._path(job.job_id)
+        if path is None or job.result is None or job.analysis_input is None:
+            return
+        # The full agreement text is not needed to show results: not kept
+        data = job.analysis_input.model_copy(update={"agreement_text": ""})
+        payload = {
+            "job_id": job.job_id,
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+            "user_role": job.user_role,
+            "result": job.result.model_dump(mode="json"),
+            "input": data.model_dump(mode="json"),
+        }
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        temp.replace(path)
+
+    def _load(self, path: Path) -> AnalysisJob | None:
+        from app.schemas.analysis import AnalysisResult
+        from app.schemas.review import LegalAnalysisInput
+
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            job = AnalysisJob(job_id=path.stem, intake_id="", status="done",
+                              user_role=payload.get("user_role"))
+            job.result = AnalysisResult.model_validate(payload["result"])
+            job.analysis_input = LegalAnalysisInput.model_validate(payload["input"])
+        except Exception as error:
+            logger.warning("Saved analysis %s could not be loaded (%s).",
+                           path.name, type(error).__name__)
+            return None
+        job.done = job.total = len(job.result.findings)
+        return job
+
+    def load_saved(self) -> int:
+        """Load every finished analysis saved on disk (startup)."""
+        if self.results_dir is None or not self.results_dir.is_dir():
+            return 0
+        loaded = 0
+        for path in sorted(self.results_dir.glob("*.json")):
+            if _JOB_ID.match(path.stem) and path.stem not in self._jobs:
+                job = self._load(path)
+                if job is not None:
+                    self._jobs[job.job_id] = job
+                    loaded += 1
+        return loaded
 
     def _purge(self):
         now = time.monotonic()
@@ -102,21 +181,32 @@ class JobStore:
             del self._jobs[key]
 
     def get(self, job_id: str) -> AnalysisJob | None:
-        return self._jobs.get(job_id)
+        job = self._jobs.get(job_id)
+        if job is None:
+            # Expired from memory (or saved by an earlier run): from disk
+            path = self._path(job_id)
+            if path is not None and path.is_file():
+                job = self._load(path)
+                if job is not None:
+                    self._jobs[job_id] = job
+        return job
 
-    def start(self, intake_id: str, stored: StoredIntake, runner) -> AnalysisJob:
+    def start(self, intake_id: str, stored: StoredIntake, runner,
+              user_role: str | None = None) -> AnalysisJob:
         """
-        One job per intake (a repeated request returns the same job).
-        `runner(job, stored)` is the coroutine that does the work.
+        One job per intake and role (a repeated request returns the same
+        job). `runner(job, stored)` is the coroutine that does the work.
         """
         self._purge()
         for job in self._jobs.values():
-            if job.intake_id == intake_id and job.status != "failed":
+            if (job.intake_id == intake_id and job.user_role == user_role
+                    and job.status != "failed"):
                 return job
         active = sum(1 for j in self._jobs.values() if j.status in ("queued", "running"))
         if active >= self.max_active:
             raise JobBusy()
-        job = AnalysisJob(job_id=uuid.uuid4().hex, intake_id=intake_id)
+        job = AnalysisJob(job_id=uuid.uuid4().hex, intake_id=intake_id,
+                          user_role=user_role)
         self._jobs[job.job_id] = job
         job.task = asyncio.create_task(self._run(job, stored, runner))
         return job
@@ -130,6 +220,13 @@ class JobStore:
             logger.error("Agent 2 job failed (%s).", type(error).__name__)
             job.status = "failed"
             job.error = "The analysis could not be completed. Please try again."
+            return
+        try:
+            self.save(job)
+        except Exception as error:
+            # The result is still shown from memory
+            logger.error("Analysis result could not be saved (%s).",
+                         type(error).__name__)
 
 
 async def run_agent2(job: AnalysisJob, stored: StoredIntake, *, limiter=None,
@@ -143,6 +240,13 @@ async def run_agent2(job: AnalysisJob, stored: StoredIntake, *, limiter=None,
         stored.intake, stored.agreement_text,
         mode=legal_analysis.agent2_evidence_mode(),
         limiter=limiter, repository=repository)
+    if job.user_role:
+        # The role the user chose on the intake page (Agent 1 unchanged)
+        data = data.model_copy(update={
+            "user_role": job.user_role,
+            "missing_information": [m for m in data.missing_information
+                                    if m.kind != "user_role"],
+        })
     job.analysis_input = data
     job.total = len(data.clauses)
 

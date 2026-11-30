@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from app.schemas.analysis import (
     EVIDENCE_GAP_SENTENCE,
     AnalysisResult,
+    DroppedCitation,
     Finding,
     LegalBasisItem,
     ModelBatchReply,
@@ -35,6 +36,7 @@ from app.schemas.analysis import (
 )
 from app.schemas.evidence import ClauseEvidence, EvidenceItem
 from app.schemas.review import LegalAnalysisInput
+from app.services import analysis_checks as checks
 from app.services.ai_limits import LimiterBusy
 from app.services.review_pipeline import citation_text
 
@@ -46,12 +48,30 @@ PROMPT_FILE = Path(__file__).resolve().parent / "prompts" / "legal_analysis_syst
 # Evidence items per clause sent to the model (retrieval returns <= 3)
 MAX_EVIDENCE_PER_CLAUSE = 3
 MAX_CLAUSE_CHARS = 1500
-MAX_EVIDENCE_CHARS = 900
+MAX_EVIDENCE_CHARS = 700
+# Reply budget per clause (tokens); fits the schema's max lengths
+NUM_PREDICT_PER_CLAUSE = 700
+# Context window: the smallest of these that fits prompt + reply
+NUM_CTX_STEPS = (4096, 6144, 8192, 12288)
 MODEL_TIMEOUT_SECONDS = 600.0
 SLOT_WAIT_SECONDS = 900.0
 
 PENDING_REVIEW_NOTE = "Based on sources pending legal review (not verified law)."
 NOT_ANALYSED_REASON = "This clause could not be analysed automatically"
+DOWNGRADE_NOTE = (
+    "Downgraded from red to yellow: judged from the contract wording only, "
+    "with low confidence."
+)
+EMPTY_RECOMMENDATION = {
+    "red": "Ask for this clause to be changed before signing.",
+    "yellow": "Ask for this clause to be clarified before signing.",
+    "green": "",
+}
+EMPTY_REASON = {
+    "red": "This clause may harm you as written; see the recommendation.",
+    "yellow": "This clause needs clarification; see the recommendation.",
+    "green": "No material issue was found in this clause.",
+}
 
 
 # ------------------------------------------
@@ -70,11 +90,13 @@ def agent2_evidence_mode() -> str:
 
 
 def agent2_batch_size() -> int:
-    """Clauses per model call (TOR_LAW_AGENT2_BATCH_SIZE, 1-4)."""
+    """Clauses per model call (TOR_LAW_AGENT2_BATCH_SIZE, 1-4; default 1:
+    measured within 3% of batch 4 on CPU, smaller context, per-clause
+    retry and progress)."""
     try:
-        value = int(os.getenv("TOR_LAW_AGENT2_BATCH_SIZE") or 2)
+        value = int(os.getenv("TOR_LAW_AGENT2_BATCH_SIZE") or 1)
     except ValueError:
-        value = 2
+        value = 1
     return min(4, max(1, value))
 
 
@@ -86,17 +108,73 @@ def system_prompt() -> str:
 # Model access (replaceable in tests)
 # ------------------------------------------
 
+def num_ctx_for(messages: list[dict], num_predict: int) -> int:
+    """
+    Smallest context window that fits the prompt and the reply. Prompt
+    tokens are estimated from UTF-8 bytes / 3 (about 1 token per Bangla
+    character, 1 per 3-4 English characters), so it errs on the large side.
+    """
+    prompt_bytes = sum(len(m["content"].encode("utf-8")) for m in messages)
+    needed = prompt_bytes // 3 + num_predict + 256
+    for size in NUM_CTX_STEPS:
+        if needed <= size:
+            return size
+    return NUM_CTX_STEPS[-1]
+
+
 async def chat_with_ollama(messages: list[dict], schema: dict, model: str,
                            num_predict: int) -> str:
     from ollama import AsyncClient
     from app.services import llm_client
 
+    num_ctx = num_ctx_for(messages, num_predict)
     client = AsyncClient(host=llm_client.OLLAMA_HOST, timeout=MODEL_TIMEOUT_SECONDS)
     response = await client.chat(
         model=model, messages=messages, format=schema, think=False,
-        options={"temperature": 0, "num_ctx": 8192, "num_predict": num_predict},
+        options={"temperature": 0, "num_ctx": num_ctx, "num_predict": num_predict},
     )
+    # Counts only (never content); thinking must stay empty with think=False
+    eval_seconds = (response.eval_duration or 0) / 1e9
+    logger.info(
+        "Agent 2 call: num_ctx=%d prompt_tokens=%s output_tokens=%s "
+        "tokens_per_s=%.2f thinking_chars=%d",
+        num_ctx, response.prompt_eval_count, response.eval_count,
+        (response.eval_count or 0) / eval_seconds if eval_seconds else 0.0,
+        len(getattr(response.message, "thinking", None) or ""))
     return response.message.content or ""
+
+
+async def free_other_models(model: str) -> None:
+    """
+    One model in memory at a time: unload every other loaded Ollama
+    model (e.g. Agent 1's qwen3:4b-instruct) before Agent 2 starts.
+    Best effort; never fails the analysis.
+    """
+    from ollama import AsyncClient
+    from app.services import llm_client
+
+    try:
+        client = AsyncClient(host=llm_client.OLLAMA_HOST, timeout=60)
+        loaded = await client.ps()
+        for entry in loaded.models:
+            name = entry.model or entry.name
+            if name and name != model:
+                await client.generate(model=name, prompt="", keep_alive=0)
+                logger.info("Unloaded %s before Agent 2.", name)
+    except Exception as error:
+        logger.warning("Could not check loaded models (%s).", type(error).__name__)
+
+
+async def unload_model(model: str) -> None:
+    """Free Agent 2's model after an analysis so Agent 1 has memory."""
+    from ollama import AsyncClient
+    from app.services import llm_client
+
+    try:
+        client = AsyncClient(host=llm_client.OLLAMA_HOST, timeout=60)
+        await client.generate(model=model, prompt="", keep_alive=0)
+    except Exception as error:
+        logger.warning("Could not unload %s (%s).", model, type(error).__name__)
 
 
 async def _wait_for_slot(limiter):
@@ -202,33 +280,71 @@ def not_analysed(clause_id, title, text, reason) -> Finding:
     )
 
 
-def validate_finding(reply: ModelFinding, clause_id: str, title: str,
-                     text: str, evidence: list[EvidenceItem]) -> Finding:
-    """Apply every rule the model is not trusted with."""
-    supplied = {i.section_id: i for i in evidence[:MAX_EVIDENCE_PER_CLAUSE]}
-    limitations: list[str] = []
+def boilerplate_finding(clause_id, title, text, language) -> Finding:
+    """Formal clause (signatures, parties, date ...): decided by code."""
+    if language == "bn":
+        reason = ("এটি একটি আনুষ্ঠানিক ধারা (স্বাক্ষর, সাক্ষী, পক্ষের বিবরণ, "
+                  "তারিখ, স্থান, ভাষা বা কপি); আইনি ঝুঁকি মূল্যায়ন করা হয়নি।")
+        recommendation = ("স্বাক্ষরের আগে নাম, তারিখ ও স্বাক্ষর সঠিক ও "
+                          "সম্পূর্ণ কিনা দেখে নিন।")
+    else:
+        reason = checks.BOILERPLATE_REASON
+        recommendation = ("Check that names, dates and signatures are complete "
+                          "and correct before signing.")
+    return Finding(
+        clause_id=clause_id, clause_title=title, risk_level="green",
+        original_clause=text, risk_reason=reason, future_consequence="",
+        recommendation=recommendation, suggested_wording=None,
+        basis_type="contract_wording_only", evidence_status="unavailable",
+        confidence="high", assessed_by="rule",
+        limitations=["Formal clause: checked by a fixed rule, not by the AI model."],
+    )
 
-    basis: list[LegalBasisItem] = []
-    cited: list[EvidenceItem] = []
+
+def _gate_citations(reply, title, text, evidence, extra_terms):
+    """Supplied-only, deduplicated, relevance-gated citations."""
+    supplied = {i.section_id: i for i in evidence[:MAX_EVIDENCE_PER_CLAUSE]}
+    topics = checks.clause_topic_terms(title, text, extra_terms)
+    basis, cited, dropped, notes = [], [], [], []
     for entry in reply.legal_basis:
         item = supplied.get(entry.section_id.strip())
         if item is None:
-            limitations.append(
+            notes.append(
                 "A citation to a section that was not supplied for this "
                 "clause was removed (it may not exist).")
             continue
-        if item in cited:
+        if item in cited or any(d.section_id == item.section_id for d in dropped):
+            continue
+        rejection = checks.citation_rejection(item, entry.how_it_applies, topics)
+        if rejection:
+            dropped.append(DroppedCitation(section_id=item.section_id,
+                                           reason=f"Not relied on: {rejection}."))
             continue
         cited.append(item)
         basis.append(LegalBasisItem(
             section_id=item.section_id, source_title=item.source_title,
             section_number=item.section_number,
-            how_it_applies=entry.how_it_applies.strip(),
+            how_it_applies=" ".join(entry.how_it_applies.split()),
         ))
+    if dropped:
+        notes.append(
+            f"{len(dropped)} retrieved section(s) cited by the model were not "
+            "relied on (they failed the relevance check).")
+    return basis, cited, dropped, notes
+
+
+def validate_finding(reply: ModelFinding, clause_id: str, title: str,
+                     text: str, evidence: list[EvidenceItem],
+                     extra_terms=()) -> Finding:
+    """Apply every rule the model is not trusted with."""
+    basis, cited, dropped, limitations = _gate_citations(
+        reply, title, text, evidence, extra_terms)
+    level = reply.risk_level
+    confidence = reply.confidence
 
     if basis:
         basis_type = "legal_evidence"
-    elif reply.risk_level == "red":
+    elif level == "red":
         basis_type = "contract_wording_only"   # red without a valid citation
     elif not evidence:
         basis_type = "evidence_gap"            # nothing was supplied
@@ -236,6 +352,35 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
         basis_type = "contract_wording_only"   # claimed evidence, cited none
     else:
         basis_type = reply.basis_type
+
+    # No legal claims outside the accepted citations
+    numbers = {i.section_number.upper() for i in cited if i.section_number}
+    titles = [i.source_title for i in cited]
+    texts, removed, fields = {}, 0, []
+    for name in ("risk_reason", "future_consequence", "recommendation",
+                 "suggested_wording"):
+        value, n = checks.strip_legal_claims(
+            (getattr(reply, name) or "").strip(), numbers, titles,
+            protected=(EVIDENCE_GAP_SENTENCE,))
+        texts[name], removed = value, removed + n
+        if n:
+            fields.append(name)
+    for entry in basis:
+        # A citation backs its own line; only other section numbers go
+        if checks.section_numbers_in(entry.how_it_applies) - numbers:
+            entry.how_it_applies = "Cited as relevant to this clause."
+            removed += 1
+            fields.append("how_it_applies")
+    if removed:
+        # Field names only (never the text)
+        logger.info("Agent 2 legal-claim filter: %d sentence(s) removed from %s.",
+                    removed, ", ".join(fields))
+        limitations.append(checks.LEGAL_CLAIM_NOTE)
+        confidence = checks.lower_confidence(confidence)
+
+    if level == "red" and basis_type == "contract_wording_only" and confidence == "low":
+        level = "yellow"
+        limitations.append(DOWNGRADE_NOTE)
 
     if basis:
         limitations.append(PENDING_REVIEW_NOTE)
@@ -246,18 +391,19 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
     else:
         limitations.append(EVIDENCE_GAP_SENTENCE)
 
-    wording = (reply.suggested_wording or "").strip()
+    wording = texts["suggested_wording"]
     return Finding(
         clause_id=clause_id, clause_title=title,
-        risk_level=reply.risk_level,
+        risk_level=level,
         original_clause=text,                      # never the model's text
-        risk_reason=reply.risk_reason.strip(),
-        future_consequence=reply.future_consequence.strip(),
-        recommendation=reply.recommendation.strip(),
-        suggested_wording=(wording or None) if reply.risk_level != "green" else None,
+        risk_reason=texts["risk_reason"] or EMPTY_REASON[level],
+        future_consequence=texts["future_consequence"],
+        recommendation=texts["recommendation"] or EMPTY_RECOMMENDATION[level],
+        suggested_wording=(wording or None) if level != "green" else None,
         legal_basis=basis, basis_type=basis_type,
         evidence_status=evidence_status_for(cited),
-        confidence=reply.confidence, limitations=limitations,
+        confidence=confidence, limitations=limitations,
+        dropped_citations=dropped,
     )
 
 
@@ -281,7 +427,7 @@ def parse_reply(raw: str, clause_ids: list[str]) -> dict[str, ModelFinding]:
 # ------------------------------------------
 
 def _clause_rows(data: LegalAnalysisInput):
-    """(clause_id, title, exact text, evidence) in Agent 1's order."""
+    """(clause_id, title, exact text, evidence, extra topic terms) in order."""
     evidence_by_id = {c.clause_id: c for c in data.evidence.clauses}
     rows = []
     for number, clause in enumerate(data.clauses, start=1):
@@ -290,8 +436,10 @@ def _clause_rows(data: LegalAnalysisInput):
         # Full original wording (recovered from the agreement when Agent
         # 1 shortened it); falls back to Agent 1's exact text
         text = ev.clause_exact_text if ev else clause.exact_text
+        prep = ev.query_preparation if ev else None
+        extra = (list(prep.glossary_terms) + list(prep.translated_terms)) if prep else []
         rows.append((clause_id, clause.title, text,
-                     list(ev.retrieved_evidence) if ev else []))
+                     list(ev.retrieved_evidence) if ev else [], extra))
     return rows
 
 
@@ -311,26 +459,41 @@ async def analyse_agreement(
     `progress(done, total)` is called after each batch.
     """
     started = time.perf_counter()
+    real_model = chat is None
     chat = chat or chat_with_ollama
     model = model or agent2_model()
     batch_size = batch_size or agent2_batch_size()
     rows = _clause_rows(data)
     agreement = _agreement_payload(data)
     calls = 0
-    findings: list[Finding] = []
+    by_id: dict[str, Finding] = {}
 
-    for start in range(0, len(rows), batch_size):
-        batch = rows[start:start + batch_size]
+    # Formal clauses are decided by code (no model call)
+    model_rows = []
+    for row in rows:
+        clause_id, title, text = row[:3]
+        if checks.is_boilerplate(title, text):
+            by_id[clause_id] = boilerplate_finding(
+                clause_id, title, text, data.agreement_language)
+        else:
+            model_rows.append(row)
+    if progress:
+        progress(len(by_id), len(rows))
+    if real_model and model_rows:
+        await free_other_models(model)
+
+    for start in range(0, len(model_rows), batch_size):
+        batch = model_rows[start:start + batch_size]
         ids = [row[0] for row in batch]
         messages = [
             {"role": "system", "content": system_prompt()},
             {"role": "user", "content": json.dumps({
                 "agreement": agreement,
-                "clauses": [_clause_payload(*row) for row in batch],
+                "clauses": [_clause_payload(*row[:4]) for row in batch],
             }, ensure_ascii=False)},
         ]
         schema = reply_schema(ids)
-        num_predict = 900 * len(batch)
+        num_predict = NUM_PREDICT_PER_CLAUSE * len(batch)
         parsed: dict[str, ModelFinding] = {}
         failure = None
 
@@ -357,16 +520,19 @@ async def analyse_agreement(
                 logger.warning("Agent 2 model call failed (%s).", type(error).__name__)
                 break
 
-        for clause_id, title, text, evidence in batch:
+        for clause_id, title, text, evidence, extra in batch:
             reply = parsed.get(clause_id)
             if reply is None:
-                findings.append(not_analysed(
-                    clause_id, title, text, failure or "no result returned"))
+                by_id[clause_id] = not_analysed(
+                    clause_id, title, text, failure or "no result returned")
             else:
-                findings.append(validate_finding(reply, clause_id, title, text, evidence))
+                by_id[clause_id] = validate_finding(
+                    reply, clause_id, title, text, evidence, extra)
 
         if progress:
-            progress(len(findings), len(rows))
+            progress(len(by_id), len(rows))
+
+    findings = [by_id[row[0]] for row in rows]
 
     counts = RiskCounts(**{
         level: sum(1 for f in findings if f.risk_level == level)
@@ -378,13 +544,15 @@ async def analyse_agreement(
     else:
         summary, source, summary_calls = (
             template_summary(counts, len(findings)), "template", 0)
+    if real_model and calls + summary_calls:
+        await unload_model(model)
 
     return AnalysisResult(
         overall_summary=summary, risk_counts=counts, findings=findings,
         limitations=_overall_limitations(data),
         model=model, elapsed_seconds=round(time.perf_counter() - started, 1),
         evidence_mode=data.evidence.mode, model_calls=calls + summary_calls,
-        summary_source=source,
+        summary_source=source, user_role=data.user_role,
     )
 
 
@@ -447,7 +615,15 @@ async def _summary(data, findings, counts, *, limiter, chat, model):
     try:
         raw = await _call_model(limiter, chat, messages, _SUMMARY_SCHEMA, model, 400)
         summary = " ".join(json.loads(raw)["overall_summary"].split())
-        if 20 <= len(summary) <= 800:
+        # Same rule as the findings: no law claims beyond accepted citations
+        cited = [b for f in findings for b in f.legal_basis]
+        summary, removed = checks.strip_legal_claims(
+            summary, {b.section_number.upper() for b in cited if b.section_number},
+            [b.source_title for b in cited])
+        if removed:
+            logger.info("Agent 2 legal-claim filter: %d sentence(s) removed "
+                        "from the summary.", removed)
+        if 40 <= len(summary) <= 800:
             return summary, "model", 1
     except Exception as error:
         logger.warning("Agent 2 summary failed (%s); template used.",

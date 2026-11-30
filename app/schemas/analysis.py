@@ -31,6 +31,12 @@ class LegalBasisItem(BaseModel):
     how_it_applies: str
 
 
+class DroppedCitation(BaseModel):
+    # A supplied section the model cited but code did not accept
+    section_id: str
+    reason: str
+
+
 class Finding(BaseModel):
     clause_id: str
     clause_title: str
@@ -46,6 +52,9 @@ class Finding(BaseModel):
     evidence_status: EvidenceStatus = "unavailable"   # code
     confidence: Confidence = "low"
     limitations: list[str] = Field(default_factory=list)
+    dropped_citations: list[DroppedCitation] = Field(default_factory=list)
+    # "model", or "rule" for formal clauses decided by code (no model call)
+    assessed_by: Literal["model", "rule"] = "model"
 
 
 class RiskCounts(BaseModel):
@@ -64,6 +73,7 @@ class AnalysisResult(BaseModel):
     elapsed_seconds: float
     evidence_mode: str
     model_calls: int = 0
+    user_role: str | None = None
     summary_source: Literal["model", "template"] = "template"
 
 
@@ -73,18 +83,18 @@ class AnalysisResult(BaseModel):
 
 class ModelLegalBasis(BaseModel):
     section_id: str = Field(max_length=200)
-    how_it_applies: str = Field(max_length=300)
+    # One line: why this section is about the same matter as the clause
+    how_it_applies: str = Field(max_length=200)
 
 
 class ModelFinding(BaseModel):
     clause_id: str = Field(max_length=20)
-    relevant_section_ids: list[str] = Field(default_factory=list, max_length=10)
     risk_level: Literal["red", "yellow", "green"]
-    risk_reason: str = Field(min_length=1, max_length=700)
-    future_consequence: str = Field(max_length=250)
-    recommendation: str = Field(max_length=450)
-    suggested_wording: str = Field(default="", max_length=450)
-    legal_basis: list[ModelLegalBasis] = Field(default_factory=list, max_length=5)
+    risk_reason: str = Field(min_length=1, max_length=500)
+    future_consequence: str = Field(max_length=200)
+    recommendation: str = Field(max_length=300)
+    suggested_wording: str = Field(default="", max_length=350)
+    legal_basis: list[ModelLegalBasis] = Field(default_factory=list, max_length=3)
     basis_type: BasisType
     confidence: Confidence
 

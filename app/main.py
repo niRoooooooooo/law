@@ -9,7 +9,7 @@ from app.routes import auth, pages, reviews, documents, intake, legal_sources
 from app.routes import legal_analysis
 from app.security import AccessControlMiddleware, AdminSessionStore
 from app.services.ai_limits import ConcurrencyLimiter, RateLimiter
-from app.services.analysis_jobs import IntakeStore, JobStore
+from app.services.analysis_jobs import IntakeStore, JobStore, analysis_results_dir
 
 
 def create_app(settings: SecuritySettings | None = None) -> FastAPI:
@@ -72,7 +72,7 @@ def create_app(settings: SecuritySettings | None = None) -> FastAPI:
     # Agent 2: Agent 1 results kept server-side for analysis jobs, and
     # the in-memory job store (single worker, lost on restart)
     app.state.intake_store = IntakeStore()
-    app.state.analysis_jobs = JobStore()
+    app.state.analysis_jobs = JobStore(results_dir=analysis_results_dir())
 
     # Admin API + AI access checks and AI limits, before any
     # body is parsed

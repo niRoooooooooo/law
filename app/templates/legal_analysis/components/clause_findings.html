@@ -35,9 +35,11 @@
                     <span class="la-finding-line">
                         <strong>{{ meta.why_label }}:</strong> {{ finding.short_explanation }}
                     </span>
+                    {% if finding.future_implication %}
                     <span class="la-finding-line">
                         <strong>{{ meta.future_label }}:</strong> {{ finding.future_implication }}
                     </span>
+                    {% endif %}
                 </button>
 
                 <div class="la-finding-details" id="la-details-{{ finding.finding_id }}" hidden>
@@ -59,6 +61,9 @@
                         <h4 class="la-detail-title">Detailed Reasoning</h4>
                         <p class="la-basis-tag mb-2">
                             <span class="badge la-badge-basis">{{ finding.basis }}</span>
+                            {% if finding.assessed_by_rule %}
+                            <span class="badge la-badge-basis">Formal clause — checked by a fixed rule, not the AI model</span>
+                            {% endif %}
                         </p>
                         <dl class="la-reasoning mb-0">
                             <dt>Why this flag</dt>

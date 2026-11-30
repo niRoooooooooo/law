@@ -200,6 +200,21 @@
         {% if intake_id %}
         <form method="POST" action="/legal-analysis/jobs" class="d-inline">
             <input type="hidden" name="intake_id" value="{{ intake_id }}">
+            {% if role_choices %}
+            <div class="mb-3">
+                <label for="user-role" class="form-label">
+                    <strong>Your role in this agreement</strong>
+                    (needed before the analysis can start)
+                </label>
+                <select id="user-role" name="user_role" class="form-select"
+                        style="max-width: 28rem;" required>
+                    <option value="" selected disabled>Choose your role…</option>
+                    {% for option in role_choices %}
+                    <option value="{{ option.value }}">{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
             <button type="submit" class="btn btn-success me-2">
                 Analyse Agreement (red / yellow / green flags)
             </button>

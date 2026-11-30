@@ -46,7 +46,7 @@ def item(n, section="10", heading="Section 10. Prohibition on premium",
 CLAUSES = [
     ("Security Deposit", "The Tenant shall pay a deposit of six months' rent; "
                          "the Landlord may keep it for any reason."),
-    ("Signatures", "Signed by both parties."),
+    ("Rent Payment", "Rent of BDT 20,000 is payable by the 5th of each month."),
 ]
 
 
@@ -75,13 +75,13 @@ def analysis_input(clauses=CLAUSES, evidence=None, language="en",
 def model_finding(clause_id, level="red", basis=(), basis_type="legal_evidence",
                   **extra):
     finding = {
-        "clause_id": clause_id, "relevant_section_ids": [b for b in basis],
+        "clause_id": clause_id,
         "risk_level": level, "risk_reason": f"Reason for {clause_id}.",
         "future_consequence": "Money may be lost.",
         "recommendation": "Ask for a refund condition.",
         "suggested_wording": "The deposit shall be refunded within 30 days."
         if level != "green" else "",
-        "legal_basis": [{"section_id": b, "how_it_applies": "It limits deposits."}
+        "legal_basis": [{"section_id": b, "how_it_applies": "It limits the security deposit a landlord may take."}
                         for b in basis],
         "basis_type": basis_type, "confidence": "medium",
     }
@@ -296,7 +296,7 @@ def test_counts_batching_and_limiter():
     assert result.risk_counts.model_dump() == {
         "red": 1, "yellow": 2, "green": 2, "not_analysed": 0}
     assert len(chat.calls) == 4                      # 3 batches + summary
-    assert progress == [(2, 5), (4, 5), (5, 5)]
+    assert progress == [(0, 5), (2, 5), (4, 5), (5, 5)]   # 0: before the first call
     assert chat.max_active == 1 and limiter.active == 0
 
 
@@ -311,7 +311,7 @@ def test_busy_limiter_is_waited_for(monkeypatch):
         asyncio.get_running_loop().create_task(release_later())
         return await la.analyse_agreement(
             analysis_input(evidence=[[], []]), limiter=limiter, model="fake",
-            chat=FakeChat({"findings": [model_finding("clause-1", "green"),
+            batch_size=2, chat=FakeChat({"findings": [model_finding("clause-1", "green"),
                                         model_finding("clause-2", "green")]},
                           summary_reply()))
     result = asyncio.run(scenario())
@@ -338,6 +338,8 @@ def test_configuration_in_one_place(monkeypatch):
     assert la.agent2_model() == "qwen3:4b-instruct"
     assert la.agent2_evidence_mode() == "pending_review"
     assert la.agent2_batch_size() == 4
+    monkeypatch.delenv("TOR_LAW_AGENT2_BATCH_SIZE")
+    assert la.agent2_batch_size() == 1                 # measured default
 
 
 # ------------------------------------------
@@ -494,3 +496,319 @@ def test_unknown_or_expired_ids_and_remote_access(monkeypatch):
 def test_old_mock_preview_route_removed():
     client = make_client(client_host="127.0.0.1")
     assert client.get("/legal-analysis/preview").status_code == 404
+
+
+# ------------------------------------------
+# Quality and speed phase
+# ------------------------------------------
+
+def _fake_intake_unknown_role(monkeypatch):
+    async def fake_agent(text, hint):
+        return IntakeResult(
+            agreement_type="house_rent", language="en", user_role="unknown",
+            parties=["Mr. Arif Hasan", "Ms. Nila Rahman"],
+            clauses=[ExtractedClause(title=t, exact_text=x) for t, x in CLAUSES])
+    monkeypatch.setattr(intake_route, "run_intake_agent", fake_agent)
+
+
+def _wait_done(client, status_url):
+    status = {}
+    for _ in range(200):
+        status = client.get(status_url).json()
+        if status["status"] in ("done", "failed"):
+            break
+        time.sleep(0.05)
+    return status
+
+
+def test_role_is_asked_when_unknown_and_passed_to_agent2(monkeypatch):
+    _fake_intake_unknown_role(monkeypatch)
+    chat = FakeChat({"findings": [model_finding("clause-1", "red"),
+                                  model_finding("clause-2", "green")]},
+                    summary_reply())
+    monkeypatch.setattr(la, "chat_with_ollama", chat)
+
+    with make_client(client_host="127.0.0.1") as client:
+        page = client.post("/intake/analyze", data={
+            "agreement_type": "house_rent", "agreement_text": AGREEMENT}).text
+        assert 'name="user_role"' in page and "required" in page
+        for label in ("Tenant", "Landlord", "I am Mr. Arif Hasan", "I am Ms. Nila Rahman"):
+            assert label in page
+        intake_id = page.split('name="intake_id" value="')[1].split('"')[0]
+
+        # A role that was not offered (or none): refused, nothing started
+        # (one request only: AI paths are rate limited to 3 per 10 min)
+        refused = client.post("/legal-analysis/jobs",
+                              data={"intake_id": intake_id, "user_role": "judge"},
+                              headers={"Accept": "application/json"})
+        assert refused.status_code == 400
+        assert chat.calls == []
+
+        started = client.post("/legal-analysis/jobs",
+                              data={"intake_id": intake_id, "user_role": "tenant"},
+                              headers={"Accept": "application/json"})
+        assert started.status_code == 202
+        status = _wait_done(client, started.json()["status_url"])
+        assert status["status"] == "done", status
+        assert status["result"]["user_role"] == "Tenant"
+
+    payload = json.loads(chat.calls[0]["messages"][1]["content"])
+    assert payload["agreement"]["user_role"] == "Tenant"
+
+
+def test_known_role_shows_no_role_question(monkeypatch):
+    _fake_intake(monkeypatch)
+    with make_client(client_host="127.0.0.1") as client:
+        page = client.post("/intake/analyze", data={
+            "agreement_type": "house_rent", "agreement_text": AGREEMENT}).text
+    assert 'action="/legal-analysis/jobs"' in page
+    assert 'name="user_role"' not in page
+
+
+def test_role_options_follow_agreement_type_and_parties():
+    options = analysis_view.role_options("employment", ["Fictional Ltd"])
+    assert [o["value"] for o in options] == ["employee", "employer", "party-0"]
+    assert analysis_view.resolve_role("employer", "employment", []) == "Employer"
+    assert analysis_view.resolve_role("party-0", "employment", ["Fictional Ltd"]) == \
+        "Fictional Ltd (a party named in the agreement)"
+    assert analysis_view.resolve_role("tenant", "employment", []) is None
+    assert analysis_view.resolve_role(None, "employment", []) is None
+    assert analysis_view.role_needed("unknown") and not analysis_view.role_needed("Tenant")
+
+
+def test_boilerplate_clauses_are_green_by_rule_without_model_calls():
+    clauses = [
+        ("Security Deposit", CLAUSES[0][1]),
+        ("Signatures and Witnesses", "Landlord: ______  Tenant: ______  Witness: ______"),
+        ("Parties", "This agreement is made between Mr. A and Ms. B."),
+        ("7. Date and Place", "Signed at Dhaka on 1 December 2026."),
+        ("Language", "This agreement is written in English."),
+        ("Copies", "Two copies are made; each party keeps one."),
+        ("স্বাক্ষর", "বাড়িওয়ালার স্বাক্ষর: ____ ভাড়াটিয়ার স্বাক্ষর: ____"),
+        # A "formal" title hiding a money term still goes to the model
+        ("Signatures", "A party that does not sign within 3 days pays a penalty of BDT 5,000."),
+    ]
+    data = analysis_input(clauses, evidence=[[item(3)]] + [[] for _ in clauses[1:]])
+    chat = FakeChat({"findings": [
+        model_finding("clause-1", "red", basis=["doc-rent:v2:s3"]),
+        model_finding("clause-8", "yellow", basis_type="contract_wording_only"),
+    ]}, summary_reply())
+    result = run(data, chat)
+
+    sent = json.loads(chat.calls[0]["messages"][1]["content"])["clauses"]
+    assert [c["clause_id"] for c in sent] == ["clause-1", "clause-8"]
+    assert len(chat.calls) == 2                      # 1 batch + summary
+    rule = result.findings[1:7]
+    assert all(f.risk_level == "green" and f.assessed_by == "rule" for f in rule)
+    assert rule[0].risk_reason == la.checks.BOILERPLATE_REASON
+    assert result.findings[0].risk_level == "red"
+    assert result.findings[7].risk_level == "yellow"
+    assert result.findings[7].assessed_by == "model"
+    assert result.risk_counts.green == 6
+
+
+def _validate(reply, evidence=None, title=CLAUSES[0][0], text=CLAUSES[0][1]):
+    from app.schemas.analysis import ModelFinding
+    evidence = evidence if evidence is not None else [item(3)]
+    return la.validate_finding(ModelFinding(**reply), "clause-1", title, text, evidence)
+
+
+def test_red_wording_only_low_confidence_is_downgraded_to_yellow():
+    low = _validate(model_finding("clause-1", "red", basis_type="contract_wording_only",
+                                  confidence="low"))
+    assert low.risk_level == "yellow"
+    assert la.DOWNGRADE_NOTE in low.limitations
+    assert low.suggested_wording                      # still a yellow: kept
+
+    medium = _validate(model_finding("clause-1", "red", basis_type="contract_wording_only"))
+    assert medium.risk_level == "red"                 # medium confidence stays red
+
+    cited = _validate(model_finding("clause-1", "red", basis=["doc-rent:v2:s3"],
+                                    confidence="low"))
+    assert cited.risk_level == "red"                  # backed by a citation
+
+
+def test_red_that_loses_all_citations_follows_the_downgrade_rule():
+    definitions = item(1, section="2", heading="Section 2. Definitions",
+                       title="Definitions",
+                       excerpt="In this Act, unless there is anything repugnant, "
+                               "deposit means any sum paid to a landlord.")
+    finding = _validate(model_finding("clause-1", "red", basis=["doc-rent:v2:s1"],
+                                      confidence="low"),
+                        evidence=[definitions])
+    assert finding.legal_basis == []
+    assert finding.basis_type == "contract_wording_only"
+    assert finding.risk_level == "yellow"
+    assert finding.dropped_citations[0].section_id == "doc-rent:v2:s1"
+    assert "definitions" in finding.dropped_citations[0].reason
+
+
+def test_prose_legal_claims_without_a_cited_section_are_removed():
+    reply = model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        risk_reason="The deposit has no refund date. Under Bangladesh law the "
+                    "tenant is entitled to 15 days annual leave.",
+        recommendation="Ask for a refund date. Consult a lawyer if unsure.",
+        future_consequence="The Act requires a receipt.")
+    finding = _validate(reply)
+    assert finding.risk_reason == "The deposit has no refund date."
+    assert finding.recommendation == "Ask for a refund date. Consult a lawyer if unsure."
+    assert finding.future_consequence == ""
+    assert la.checks.LEGAL_CLAIM_NOTE in finding.limitations
+    assert finding.confidence == "low"                # medium -> low
+
+    # A section number that is not cited goes even with other citations
+    cited = _validate(model_finding(
+        "clause-1", "red", basis=["doc-rent:v2:s3"],
+        risk_reason="Section 10 of the Fictional Rent Act limits deposits. "
+                    "Sections 7 and 13 also require receipts."))
+    assert cited.risk_reason == "Section 10 of the Fictional Rent Act limits deposits."
+    assert cited.confidence == "low"
+
+    # Bangla: law claim removed; advice to see a lawyer (a different word) kept
+    bangla = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        risk_reason="জামানত ফেরতের তারিখ নেই। আইন অনুযায়ী জামানত এক মাসের বেশি হতে পারে না।",
+        recommendation="প্রয়োজনে আইনজীবীর পরামর্শ নিন।"))
+    assert bangla.risk_reason == "জামানত ফেরতের তারিখ নেই।"
+    assert bangla.recommendation == "প্রয়োজনে আইনজীবীর পরামর্শ নিন।"
+
+    # A clean finding is unchanged
+    clean = _validate(model_finding("clause-1", "red", basis=["doc-rent:v2:s3"]))
+    assert la.checks.LEGAL_CLAIM_NOTE not in clean.limitations
+    assert clean.confidence == "medium"
+
+
+def test_irrelevant_definition_and_unexplained_citations_are_dropped():
+    short_title = item(1, section="1", heading="Section 1. Short title and commencement",
+                       title="Short title and commencement",
+                       excerpt="This Act may be called the Fictional Rent Act.")
+    arbitration = item(2, section="12", heading="Section 12. Appointment of arbitrators",
+                       title="Appointment of arbitrators",
+                       excerpt="The parties may agree on a procedure for appointing "
+                               "the arbitrator.")
+    relevant = item(3)
+    reply = model_finding("clause-1", "red", basis_type="legal_evidence")
+    reply["legal_basis"] = [
+        {"section_id": short_title.section_id,
+         "how_it_applies": "Names the Act that governs deposits."},
+        {"section_id": arbitration.section_id,
+         "how_it_applies": "Disputes about the deposit go to arbitration."},
+        {"section_id": relevant.section_id, "how_it_applies": "Relevant."},
+    ]
+    finding = _validate(reply, evidence=[short_title, arbitration, relevant])
+    assert finding.legal_basis == []
+    reasons = {d.section_id: d.reason for d in finding.dropped_citations}
+    assert "short title" in reasons[short_title.section_id]
+    assert "no topic" in reasons[arbitration.section_id]
+    assert "no specific reason" in reasons[relevant.section_id]
+
+    # Shown on the results page as "Retrieved, not relied on" with the reason
+    rows = analysis_view._evidence_rows(finding, [short_title, arbitration, relevant])
+    assert {r["status"] for r in rows} == {"not_relied"}
+    assert any("no topic" in r["explanation"] for r in rows)
+
+
+def test_bangla_clause_topics_use_the_glossary():
+    terms = la.checks.clause_topic_terms("অগ্রিম ও জামানত",
+                                         "ভাড়াটিয়া ৪৫,০০০ টাকা জামানত দিবেন।")
+    assert la.checks.section_topic_terms(item(3)) & terms      # "deposit"
+
+
+def test_finished_results_are_saved_and_reload_after_restart(tmp_path):
+    from app.services.analysis_jobs import JobStore, StoredIntake
+
+    result, data = _finished()
+
+    async def runner(job, stored):
+        job.analysis_input = data.model_copy(update={"user_role": "Tenant"})
+        job.result = result
+
+    async def go():
+        store = JobStore(results_dir=tmp_path)
+        job = store.start("a" * 32, StoredIntake(IntakeResult(
+            agreement_type="house_rent", language="en"), "text"), runner,
+            user_role="Tenant")
+        await job.task
+        return job
+
+    job = asyncio.run(go())
+    saved = tmp_path / f"{job.job_id}.json"
+    assert saved.is_file()
+    payload = json.loads(saved.read_text(encoding="utf-8"))
+    assert payload["input"]["agreement_text"] == ""   # full text not kept
+
+    restarted = JobStore(results_dir=tmp_path)        # "after a restart"
+    again = restarted.get(job.job_id)
+    assert again.status == "done" and again.user_role == "Tenant"
+    assert again.result.model_dump() == result.model_dump()
+    context = analysis_view.build_results_context(again.result, again.analysis_input)
+    assert context["counts"]["red"] == 1
+
+    # Expired from memory: read back from disk on request
+    restarted._jobs.clear()
+    assert restarted.get(job.job_id).status == "done"
+    assert restarted.get("f" * 32) is None
+    assert restarted.get("../" + job.job_id) is None
+
+
+def test_saved_result_page_works_in_a_new_app(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+    from app.services.analysis_jobs import AnalysisJob, JobStore
+
+    result, data = _finished()
+    JobStore(results_dir=tmp_path).save(AnalysisJob(
+        job_id="b" * 32, intake_id="", status="done",
+        result=result, analysis_input=data))
+
+    monkeypatch.setenv("TOR_LAW_ANALYSIS_RESULTS_DIR", str(tmp_path))
+    with TestClient(create_app(), client=("127.0.0.1", 5000)) as client:
+        page = client.get(f"/legal-analysis/jobs/{'b' * 32}/view")
+    assert page.status_code == 200
+    assert "Avoid signing as written" in page.text
+
+
+def test_context_window_fits_the_prompt():
+    small = [{"role": "user", "content": "x" * 3000}]
+    assert la.num_ctx_for(small, 1400) == 4096
+    bangla = [{"role": "user", "content": "ভ" * 3000}]      # 9000 bytes
+    assert la.num_ctx_for(bangla, 1400) == 6144
+    huge = [{"role": "user", "content": "x" * 100000}]
+    assert la.num_ctx_for(huge, 1400) == la.NUM_CTX_STEPS[-1]
+
+
+def test_summary_law_claims_are_filtered_too():
+    data = analysis_input(evidence=[[], []])
+    findings = {"findings": [model_finding("clause-1", "yellow", basis_type="evidence_gap"),
+                             model_finding("clause-2", "green", basis_type="evidence_gap")]}
+    claim = ("Two clauses were reviewed and one needs attention. Rent receipts "
+             "are not required by law. Sources are pending legal review.")
+    result = run(data, FakeChat(findings, summary_reply(claim)))
+    assert result.summary_source == "model"
+    assert "law" not in result.overall_summary.replace("legal", "")
+    assert result.overall_summary.startswith("Two clauses were reviewed")
+
+    # Nothing useful left: the template is used
+    result = run(data, FakeChat(findings, summary_reply(
+        "Under Bangladesh law this agreement is fully enforceable.")))
+    assert result.summary_source == "template"
+
+
+def test_fields_emptied_by_the_claim_filter_get_safe_text():
+    finding = _validate(model_finding(
+        "clause-1", "red", basis=["doc-rent:v2:s3"],
+        recommendation="Remove it because the Act forbids it.",
+        future_consequence="This is illegal."))
+    assert finding.recommendation == la.EMPTY_RECOMMENDATION["red"]
+    assert finding.future_consequence == ""
+    html_context = analysis_view.build_results_context(
+        la.AnalysisResult(overall_summary="x", risk_counts=la.RiskCounts(red=1),
+                          findings=[finding], model="fake", elapsed_seconds=1,
+                          evidence_mode="pending_review"), analysis_input())
+    from app.config import templates
+    html = templates.get_template("legal_analysis/results.html").render(
+        request=None, **html_context)
+    assert "Possible future issue" not in html          # empty line hidden
+    assert la.EMPTY_RECOMMENDATION["red"] in html
