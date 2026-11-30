@@ -50,7 +50,7 @@ MAX_EVIDENCE_PER_CLAUSE = 3
 MAX_CLAUSE_CHARS = 1500
 MAX_EVIDENCE_CHARS = 700
 # Reply budget per clause (tokens); fits the schema's max lengths
-NUM_PREDICT_PER_CLAUSE = 700
+NUM_PREDICT_PER_CLAUSE = 900
 # Context window: the smallest of these that fits prompt + reply
 NUM_CTX_STEPS = (4096, 6144, 8192, 12288)
 MODEL_TIMEOUT_SECONDS = 600.0
@@ -62,6 +62,16 @@ DOWNGRADE_NOTE = (
     "Downgraded from red to yellow: judged from the contract wording only, "
     "with low confidence."
 )
+EMPTY_REASON_BN = {
+    "red": "এই ধারাটি যেভাবে লেখা আছে, তাতে আপনার ক্ষতি হতে পারে। নিচের পরামর্শ দেখুন।",
+    "yellow": "এই ধারাটি আরও পরিষ্কার করা দরকার। নিচের পরামর্শ দেখুন।",
+    "green": "এই ধারায় বড় কোনো সমস্যা পাওয়া যায়নি।",
+}
+EMPTY_RECOMMENDATION_BN = {
+    "red": "সই করার আগে এই ধারাটি বদলে নিতে বলুন।",
+    "yellow": "সই করার আগে এই ধারাটি পরিষ্কার করে নিতে বলুন।",
+    "green": "",
+}
 EMPTY_RECOMMENDATION = {
     "red": "Ask for this clause to be changed before signing.",
     "yellow": "Ask for this clause to be clarified before signing.",
@@ -318,7 +328,7 @@ def _gate_citations(reply, title, text, evidence, extra_terms):
         rejection = checks.citation_rejection(item, entry.how_it_applies, topics)
         if rejection:
             dropped.append(DroppedCitation(section_id=item.section_id,
-                                           reason=f"Not relied on: {rejection}."))
+                                           reason=rejection))
             continue
         cited.append(item)
         basis.append(LegalBasisItem(
@@ -335,7 +345,7 @@ def _gate_citations(reply, title, text, evidence, extra_terms):
 
 def validate_finding(reply: ModelFinding, clause_id: str, title: str,
                      text: str, evidence: list[EvidenceItem],
-                     extra_terms=()) -> Finding:
+                     extra_terms=(), language: str = "en") -> Finding:
     """Apply every rule the model is not trusted with."""
     basis, cited, dropped, limitations = _gate_citations(
         reply, title, text, evidence, extra_terms)
@@ -357,11 +367,12 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
     numbers = {i.section_number.upper() for i in cited if i.section_number}
     titles = [i.source_title for i in cited]
     texts, removed, fields = {}, 0, []
-    for name in ("risk_reason", "future_consequence", "recommendation",
-                 "suggested_wording"):
+    for name in ("title", "risk_reason", "example", "future_consequence",
+                 "recommendation", "suggested_wording"):
         value, n = checks.strip_legal_claims(
             (getattr(reply, name) or "").strip(), numbers, titles,
-            protected=(EVIDENCE_GAP_SENTENCE,))
+            protected=(EVIDENCE_GAP_SENTENCE,),
+            drafting=(name == "suggested_wording"))
         texts[name], removed = value, removed + n
         if n:
             fields.append(name)
@@ -396,9 +407,15 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
         clause_id=clause_id, clause_title=title,
         risk_level=level,
         original_clause=text,                      # never the model's text
-        risk_reason=texts["risk_reason"] or EMPTY_REASON[level],
+        headline=" ".join(texts["title"].split()) or title,
+        # Only words that really are in the clause (never invented text)
+        trigger_quote=checks.verified_quote(reply.trigger_quote, text),
+        risk_reason=texts["risk_reason"] or (
+            EMPTY_REASON_BN if language == "bn" else EMPTY_REASON)[level],
+        example=texts["example"] if level != "green" else "",
         future_consequence=texts["future_consequence"],
-        recommendation=texts["recommendation"] or EMPTY_RECOMMENDATION[level],
+        recommendation=texts["recommendation"] or (
+            EMPTY_RECOMMENDATION_BN if language == "bn" else EMPTY_RECOMMENDATION)[level],
         suggested_wording=(wording or None) if level != "green" else None,
         legal_basis=basis, basis_type=basis_type,
         evidence_status=evidence_status_for(cited),
@@ -527,12 +544,14 @@ async def analyse_agreement(
                     clause_id, title, text, failure or "no result returned")
             else:
                 by_id[clause_id] = validate_finding(
-                    reply, clause_id, title, text, evidence, extra)
+                    reply, clause_id, title, text, evidence, extra,
+                    language=data.agreement_language)
 
         if progress:
             progress(len(by_id), len(rows))
 
     findings = [by_id[row[0]] for row in rows]
+    gaps = coverage_gaps(findings, data.agreement_language)
 
     counts = RiskCounts(**{
         level: sum(1 for f in findings if f.risk_level == level)
@@ -549,11 +568,32 @@ async def analyse_agreement(
 
     return AnalysisResult(
         overall_summary=summary, risk_counts=counts, findings=findings,
-        limitations=_overall_limitations(data),
+        limitations=_overall_limitations(data) + (
+            [coverage_note(gaps)] if gaps else []),
+        coverage_gaps=gaps,
         model=model, elapsed_seconds=round(time.perf_counter() - started, 1),
         evidence_mode=data.evidence.mode, model_calls=calls + summary_calls,
         summary_source=source, user_role=data.user_role,
     )
+
+
+def coverage_gaps(findings: list[Finding], language: str) -> list[str]:
+    """Analysed clauses (model, not rule) with no accepted law section."""
+    gaps = []
+    for finding in findings:
+        if (finding.assessed_by == "model" and finding.risk_level != "not_analysed"
+                and not finding.legal_basis):
+            topic = " ".join(finding.clause_title.split())
+            topic = topic.lower() if topic.isascii() else topic
+            if topic and topic not in gaps:
+                gaps.append(topic)
+    return gaps
+
+
+def coverage_note(gaps: list[str]) -> str:
+    return ("The uploaded laws had no matching section for: " + ", ".join(gaps)
+            + ". Uploading fuller legal sources in the admin portal may "
+              "improve these findings.")
 
 
 def _overall_limitations(data: LegalAnalysisInput) -> list[str]:

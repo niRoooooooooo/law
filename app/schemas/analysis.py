@@ -42,7 +42,14 @@ class Finding(BaseModel):
     clause_title: str
     risk_level: RiskLevel
     original_clause: str       # code: Agent 1's exact text
+    # Plain headline of the issue (model; falls back to the clause title)
+    headline: str = ""
+    # Exact clause words that caused the flag; code-verified against the
+    # clause text, None when the model's quote was not found there
+    trigger_quote: str | None = None
     risk_reason: str = ""
+    # Red / yellow only: a realistic situation showing the harm
+    example: str = ""
     future_consequence: str = ""
     recommendation: str = ""
     # Safer replacement wording for red / yellow findings
@@ -74,6 +81,8 @@ class AnalysisResult(BaseModel):
     evidence_mode: str
     model_calls: int = 0
     user_role: str | None = None
+    # Titles of analysed clauses with no accepted law section (admin note)
+    coverage_gaps: list[str] = Field(default_factory=list)
     summary_source: Literal["model", "template"] = "template"
 
 
@@ -89,8 +98,11 @@ class ModelLegalBasis(BaseModel):
 
 class ModelFinding(BaseModel):
     clause_id: str = Field(max_length=20)
+    title: str = Field(default="", max_length=90)
+    trigger_quote: str = Field(default="", max_length=200)
     risk_level: Literal["red", "yellow", "green"]
-    risk_reason: str = Field(min_length=1, max_length=500)
+    risk_reason: str = Field(min_length=1, max_length=400)
+    example: str = Field(default="", max_length=400)
     future_consequence: str = Field(max_length=200)
     recommendation: str = Field(max_length=300)
     suggested_wording: str = Field(default="", max_length=350)

@@ -26,20 +26,35 @@
                         <span class="la-chevron" aria-hidden="true"></span>
                     </span>
                     <span class="la-finding-ref">
-                        {% for clause in finding.original_clause %}Clause {{ clause.number }}{% if not loop.last %}, {% endif %}{% endfor %}
+                        {% for clause in finding.original_clause %}Clause {{ clause.number }}{% if finding.clause_title and finding.clause_title != finding.title %}: {{ finding.clause_title }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
                         {% if finding.page_references %}
                         — Page{{ "s" if finding.page_references|length > 1 else "" }}
                         {{ finding.page_references|join(", ") }}
                         {% endif %}
                     </span>
+                    {% if finding.trigger_quote %}
+                    <span class="la-finding-line la-trigger">
+                        <strong>Clause words:</strong> “{{ finding.trigger_quote }}”
+                    </span>
+                    {% endif %}
                     <span class="la-finding-line">
                         <strong>{{ meta.why_label }}:</strong> {{ finding.short_explanation }}
                     </span>
+                    {% if finding.example %}
+                    <span class="la-finding-line la-example">
+                        <strong>Example:</strong> {{ finding.example }}
+                    </span>
+                    {% endif %}
                     {% if finding.future_implication %}
                     <span class="la-finding-line">
                         <strong>{{ meta.future_label }}:</strong> {{ finding.future_implication }}
                     </span>
                     {% endif %}
+                    {% for line in finding.based_on %}
+                    <span class="la-finding-line la-based-on">
+                        <strong>Based on:</strong> {{ line }}
+                    </span>
+                    {% endfor %}
                 </button>
 
                 <div class="la-finding-details" id="la-details-{{ finding.finding_id }}" hidden>

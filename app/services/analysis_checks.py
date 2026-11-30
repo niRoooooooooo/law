@@ -139,12 +139,12 @@ def citation_rejection(item: EvidenceItem, how_it_applies: str,
     """Why a citation may not be relied on, or None when it may."""
     title = item.section_title or item.section_heading or ""
     if _EXCLUDED_SECTION.search(title) or _DEFINITIONS_TEXT.search(item.excerpt or ""):
-        return "a definitions, short title or commencement section"
+        return "definitions or short title section"
     if not (clause_topics & section_topic_terms(item)):
-        return "the section shares no topic with the clause"
+        return "not the same topic"
     reason = " ".join((how_it_applies or "").split())
     if len(reason) < 15 or len(reason.split()) < 3 or _GENERIC_REASON.match(reason):
-        return "no specific reason was given for citing it"
+        return "weak reason"
     return None
 
 
@@ -161,6 +161,9 @@ _SECTION_REF = re.compile(
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"[0-9]+[A-Za-z]?")
+# Bangla word order: number before the word ("১৩ ধারা", "১৩ নম্বর ধারার")
+_SECTION_REF_BN = re.compile(
+    r"([0-9০-৯]+)\s*(?:নং|নম্বর|নম্বরের)?\s*(?:ধারা|সেকশন|অনুচ্ছেদ)")
 
 _LAW_NAME = re.compile(r"\bAct\b|\bOrdinance\b|\bCode\b")   # case-sensitive
 _LAW_CLAIM = re.compile(
@@ -187,15 +190,26 @@ def section_numbers_in(sentence: str) -> set[str]:
         # Only the leading number of each item: 18(1) -> 18
         group = re.sub(r"\([^)]*\)", "", group)
         numbers |= {n.upper() for n in _NUMBER.findall(group)}
+    for match in _SECTION_REF_BN.finditer(sentence):
+        numbers.add(match.group(1).translate(_BN_DIGITS))
     return numbers
 
 
+# Quoted text is clause words or proposed contract wording, not a claim
+# about the law (an apostrophe inside a word does not open a quote)
+_QUOTED = re.compile(
+    r"\"[^\"]*\"|“[^”]*”|‘[^’]*’|(?<![A-Za-z])'[^']{3,}'(?![A-Za-z])")
+
+
 def strip_legal_claims(text: str, cited_numbers: set[str],
-                       cited_titles: list[str], protected=()) -> tuple[str, int]:
+                       cited_titles: list[str], protected=(),
+                       drafting: bool = False) -> tuple[str, int]:
     """
     Remove sentences that (a) mention a section number not cited for the
     finding, or (b) make a law claim with no cited section in the
-    sentence. Returns (new text, sentences removed).
+    sentence. Quoted wording, and the whole text when `drafting` (proposed
+    contract wording), is checked for (a) only. Returns (new text,
+    sentences removed).
     """
     if not text:
         return text, 0
@@ -209,7 +223,8 @@ def strip_legal_claims(text: str, cited_numbers: set[str],
         if numbers - cited_numbers:
             removed += 1
             continue
-        if _LAW_NAME.search(sentence) or _LAW_CLAIM.search(sentence):
+        claim_text = "" if drafting else _QUOTED.sub(" ", sentence)
+        if _LAW_NAME.search(claim_text) or _LAW_CLAIM.search(claim_text):
             backed = bool(numbers & cited_numbers) or any(
                 t and t.lower() in sentence.lower() for t in cited_titles)
             if not (cited_numbers and backed):
@@ -221,3 +236,68 @@ def strip_legal_claims(text: str, cited_numbers: set[str],
 
 def lower_confidence(confidence: str) -> str:
     return {"high": "medium", "medium": "low"}.get(confidence, "low")
+
+
+# ------------------------------------------
+# Trigger quote (clause words that caused the flag)
+# ------------------------------------------
+
+_QUOTE_EDGES = "\"'“”‘’«»…. "
+MIN_QUOTE_CHARS = 4
+
+
+def verified_quote(quote: str, clause_text: str) -> str | None:
+    """
+    The clause's own words matching `quote` (whitespace-insensitive), or
+    None when the quote does not appear in the clause. Never returns
+    text that is not in the clause.
+    """
+    quote = unicodedata.normalize("NFC", quote or "").strip().strip(_QUOTE_EDGES)
+    words = quote.split()
+    if len(quote) < MIN_QUOTE_CHARS or not words:
+        return None
+    pattern = r"\s+".join(re.escape(w) for w in words)
+    match = re.search(pattern, unicodedata.normalize("NFC", clause_text or ""))
+    return " ".join(match.group(0).split()) if match else None
+
+
+# ------------------------------------------
+# Excerpt shown on a card (most relevant sentence first)
+# ------------------------------------------
+
+_EXCERPT_SPLIT = re.compile(r"(?<=[.;:।])\s+")
+# Ingestion markers that are not part of the law's text
+_INDEX_NOISE = re.compile(r"Source PDF page\(s\):\s*[\d,\s\-–]+", re.IGNORECASE)
+
+
+def ordered_excerpt(text: str, focus_text: str, limit: int = 600) -> str:
+    """
+    The section text with its sentence sharing most words with
+    `focus_text` (clause + how it applies) moved first, then the rest in
+    order, cut to about `limit` characters.
+    """
+    # Lines are joined first: a line break inside a sentence is not a split
+    text = " ".join(_INDEX_NOISE.sub(" ", text or "").split())
+    parts = [p.strip() for p in _EXCERPT_SPLIT.split(text)]
+    parts = [p for p in parts if p]
+    if not parts:
+        return ""
+    focus = {w for w in re.findall(r"\w{4,}", (focus_text or "").lower())}
+
+    def score(part):
+        return len(focus & set(re.findall(r"\w{4,}", part.lower())))
+
+    best = max(range(len(parts)), key=lambda i: (score(parts[i]), -i))
+    ordered = [parts[best]] + [p for i, p in enumerate(parts) if i != best]
+    out = ordered[0] if best == 0 else ordered[0] + " … "
+    for part in ordered[1:]:
+        joiner = "" if out.endswith("… ") else " "
+        if len(out) + len(part) + 1 > limit:
+            break
+        out += joiner + part
+    out = out.strip()
+    if len(out) > limit:
+        out = out[:limit].rsplit(" ", 1)[0] + " …"
+    elif sum(len(p) + 1 for p in parts) > len(out) + 2 and not out.endswith("…"):
+        out += " …"
+    return out

@@ -366,3 +366,8 @@
 
 .la-page .la-progress .progress { height: 0.75rem; }
 .la-page .la-overall-summary { font-size: 1.05rem; }
+
+/* Source transparency lines on the card face (same palette as the card) */
+.la-page .la-trigger { font-style: italic; }
+.la-page .la-based-on { color: #495057; font-size: 0.9em; }
+.la-page .la-not-used summary { cursor: pointer; }

@@ -1,5 +1,5 @@
 <section class="la-detail-block">
-    <h4 class="la-detail-title">{{ "Why Keep This Term" if finding.flag_type == "green" else "Recommended Action" }}</h4>
+    <h4 class="la-detail-title">{{ "Why Keep This Term" if finding.flag_type == "green" else "What to ask for" }}</h4>
     <p class="mb-2">{{ finding.recommendation }}</p>
 
     {% if finding.suggested_amendment %}

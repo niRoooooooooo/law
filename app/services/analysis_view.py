@@ -6,6 +6,7 @@ only maps the backend output onto them.
 
 from app.schemas.analysis import EVIDENCE_GAP_SENTENCE, AnalysisResult, Finding
 from app.schemas.review import LegalAnalysisInput
+from app.services.analysis_checks import ordered_excerpt
 from app.services.review_pipeline import citation_text
 
 
@@ -15,22 +16,22 @@ FLAG_META = {
     "red": {
         "label": "Red Flags",
         "tagline": "Avoid signing as written",
-        "why_label": "Why risky",
-        "future_label": "Possible future issue",
+        "why_label": "What this means",
+        "future_label": "What could go wrong",
         "empty": "No high-risk findings were identified in this analysis.",
     },
     "yellow": {
         "label": "Yellow Flags",
         "tagline": "Requires Attention",
-        "why_label": "Why concerning",
-        "future_label": "Possible future issue",
+        "why_label": "What this means",
+        "future_label": "What could go wrong",
         "empty": "No findings requiring attention were identified in this analysis.",
     },
     "green": {
         "label": "Green Flags",
         "tagline": "No material issue found",
-        "why_label": "Why acceptable",
-        "future_label": "If signed as written",
+        "why_label": "What this means",
+        "future_label": "If you sign as written",
         "empty": "No clause was assessed as acceptable in this analysis.",
     },
     "not_analysed": {
@@ -86,35 +87,74 @@ def _applicability(finding: Finding) -> str:
     return EVIDENCE_GAP_SENTENCE
 
 
+SOURCE_NOTE = "uploaded legal source, pending legal review"
+NO_SOURCE_LINE = ("the clause wording only — no matching section was found "
+                  "in the uploaded Bangladesh laws.")
+EXCERPT_CHARS = 600
+
+
+def _section_label(item) -> str:
+    title = item.section_title or item.section_heading
+    if item.section_number:
+        return f"Section {item.section_number} — {title}" if title else \
+            f"Section {item.section_number}"
+    return title or "Unnumbered provision"
+
+
+def _pages(item) -> str:
+    if item.page_start and item.page_end and item.page_end != item.page_start:
+        return f"pages {item.page_start}–{item.page_end}"
+    if item.page_start:
+        return f"page {item.page_start}"
+    return "not recorded"
+
+
 def _evidence_rows(finding: Finding, supplied) -> list[dict]:
+    """Every supplied section: relied on (with how it applies) or not."""
     cited = {b.section_id: b for b in finding.legal_basis}
     dropped = {d.section_id: d.reason for d in finding.dropped_citations}
     rows = []
     for item in supplied:
         basis = cited.get(item.section_id)
-        title = item.section_title or item.section_heading
+        focus = f"{finding.original_clause} {basis.how_it_applies if basis else ''}"
         rows.append({
             "status": "pending_supporting" if basis else "not_relied",
             "is_demo": item.is_demo,
             "source_title": item.source_title,
-            "section": (f"Section {item.section_number} — {title}"
-                        if item.section_number else title),
+            "section": _section_label(item),
             "section_id": item.section_id,
             "document_id": item.source_document_id,
             "version": item.version,
+            "pages": _pages(item),
             "verification_status": item.source_label,
             "jurisdiction": item.jurisdiction,
             "relevance": f"Keyword relevance {item.relevance_score}",
             "applicability": ("Relied on by the analysis" if basis
-                              else "Retrieved by keyword search; not relied on"),
-            "excerpt": citation_text(item),
-            "explanation": (basis.how_it_applies if basis else
-                            dropped.get(item.section_id) or
-                            "The analysis judged this passage not relevant "
-                            "to the clause."),
+                              else "Searched but not used"),
+            "excerpt": ordered_excerpt(citation_text(item), focus, EXCERPT_CHARS),
+            "explanation": basis.how_it_applies if basis else None,
+            # Short reason it was not used
+            "reason": (None if basis else dropped.get(item.section_id)
+                       or "not chosen by the analysis as relevant"),
         })
     rows.sort(key=lambda r: r["status"] != "pending_supporting")
     return rows
+
+
+def _based_on(finding: Finding, supplied) -> list[str]:
+    """Card-face source line(s), from the evidence items (never the model)."""
+    by_id = {i.section_id: i for i in supplied}
+    lines = []
+    for basis in finding.legal_basis:
+        item = by_id.get(basis.section_id)
+        if item is not None:
+            lines.append(f"{item.source_title}, {_section_label(item)} ({SOURCE_NOTE})")
+    if lines:
+        return lines
+    if finding.risk_level == "green":
+        return ["the clause wording" + (" (formal clause, checked by a fixed rule)"
+                                        if finding.assessed_by == "rule" else "")]
+    return [NO_SOURCE_LINE]
 
 
 def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> dict:
@@ -128,7 +168,11 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
             "finding_id": f"F-{number:02d}",
             "flag_type": finding.risk_level,
             "basis": BASIS_LABELS[finding.basis_type],
-            "title": finding.clause_title,
+            "title": finding.headline or finding.clause_title,
+            "clause_title": finding.clause_title,
+            "trigger_quote": finding.trigger_quote,
+            "example": finding.example if finding.risk_level in ("red", "yellow") else "",
+            "based_on": _based_on(finding, supplied),
             "clause_references": [clause_number],
             "original_clause": [{"number": clause_number,
                                  "title": finding.clause_title,
