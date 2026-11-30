@@ -42,3 +42,14 @@ def _no_real_query_translation(monkeypatch):
         raise RuntimeError("Model calls are disabled in tests.")
 
     monkeypatch.setattr(query_preparation, "translate_with_ollama", blocked)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_agent2_model(monkeypatch):
+    """Agent 2 tests inject a fake chat function; the real one is blocked."""
+    from app.agents import legal_analysis
+
+    async def blocked(*_args, **_kwargs):
+        raise RuntimeError("Model calls are disabled in tests.")
+
+    monkeypatch.setattr(legal_analysis, "chat_with_ollama", blocked)

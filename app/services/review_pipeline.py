@@ -11,6 +11,7 @@ Agent 2 preview UI is not connected to this module.
 """
 
 import asyncio
+import re
 
 from app.schemas.evidence import ClauseEvidence, EvidenceReport, RetrievalMode
 from app.schemas.intake import IntakeResult
@@ -131,3 +132,52 @@ def request_more_evidence(
     return evidence_retrieval.retrieve_additional_evidence(
         query, agreement_type, mode=mode, jurisdiction=jurisdiction,
         per_query_limit=limit, repository=repository)
+
+
+# ------------------------------------------
+# Display-level excerpt fix (Agent 2 input and UI citations)
+# ------------------------------------------
+
+_SECTION_PREFIX = re.compile(
+    r"^\s*(?:(?:Section|SECTION|Sec\.|ধারা)\s*)?"
+    r"[\d০-৯]{1,3}[A-Zক-হ]{0,2}\s*[.)।]\s*"
+)
+_SEPARATORS = re.compile(r"^[\s.,:;_\-–—]+")
+_MIN_HEADING_TEXT = 15
+
+
+def heading_provision_text(heading: str, title: str | None) -> str:
+    """
+    Provision text that ingestion left on the heading line (e.g.
+    "1. Short title.-(1) This Act may be called ..."): the heading
+    minus its section number and title. "" when the heading holds only
+    the number / title. The stored index is not changed.
+    """
+    rest = " ".join((heading or "").split())
+    rest = _SECTION_PREFIX.sub("", rest)
+    if title:
+        clean_title = " ".join(title.split())
+        position = rest.find(clean_title)
+        if 0 <= position <= 3:
+            rest = rest[position + len(clean_title):]
+    rest = _SEPARATORS.sub("", rest)
+    rest = _SECTION_PREFIX.sub("", rest)      # "Short title  1. This Act ..."
+    rest = _SEPARATORS.sub("", rest).strip()
+    return rest if len(rest) >= _MIN_HEADING_TEXT else ""
+
+
+def citation_text(item) -> str:
+    """
+    Excerpt to show / send for an EvidenceItem: the heading's provision
+    text (when the provision starts on the heading line) followed by
+    the verbatim excerpt. Both parts are verbatim indexed text.
+    """
+    lead = heading_provision_text(item.section_heading, _section_title(item))
+    excerpt = item.excerpt or ""
+    if lead and not excerpt.startswith(lead[:40]):
+        return f"{lead}\n{excerpt}" if excerpt else lead
+    return excerpt
+
+
+def _section_title(item) -> str | None:
+    return getattr(item, "section_title", None)

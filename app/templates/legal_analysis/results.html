@@ -16,11 +16,38 @@
 
         <h2 class="mb-3">Legal Analysis Results</h2>
 
+        {% if job %}
+        {# Analysis still running (or failed): progress, polled by legal_analysis.js #}
+        <section class="card p-4 mb-4 la-progress" id="la-progress"
+                 data-status-url="{{ job.status_url }}"
+                 data-status="{{ job.status }}" aria-live="polite">
+            {% if job.status == "failed" %}
+            <div class="alert alert-danger mb-0" role="alert">{{ job.error }}</div>
+            {% else %}
+            <p class="mb-2" id="la-progress-text">
+                {% if job.status == "queued" %}Waiting to start…
+                {% else %}Analysing clause {{ job.done }} of {{ job.total or "…" }}…{% endif %}
+            </p>
+            <div class="progress" role="progressbar" aria-label="Analysis progress"
+                 aria-valuemin="0" aria-valuemax="{{ job.total or 1 }}" aria-valuenow="{{ job.done }}">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" id="la-progress-bar"
+                     style="width: {{ ((job.done / job.total) * 100) | round if job.total else 3 }}%"></div>
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+                The local AI model reviews each clause in turn; this can take
+                several minutes. This page updates automatically.
+            </p>
+            {% endif %}
+        </section>
+        {% else %}
+
         {% include "legal_analysis/components/summary.html" %}
 
         {% include "legal_analysis/components/risk_overview.html" %}
 
         {% include "legal_analysis/components/clause_findings.html" %}
+
+        {% endif %}
 
         <noscript>
             <div class="alert alert-warning mt-3">

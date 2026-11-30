@@ -24,4 +24,18 @@
         <dt class="col-sm-5 col-md-4">Analysis status</dt>
         <dd class="col-sm-7 col-md-8">{{ agreement.analysis_status }}</dd>
     </dl>
+
+    {% if overall_summary %}
+    <h4 class="h6 mt-3 mb-1">Overall summary</h4>
+    <p class="mb-0 la-overall-summary">{{ overall_summary }}</p>
+    {% endif %}
+
+    {% if overall_limitations %}
+    <details class="mt-3 la-limitations">
+        <summary class="small">Limitations of this analysis ({{ overall_limitations | length }})</summary>
+        <ul class="small mt-2 mb-0">
+            {% for item in overall_limitations %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+    </details>
+    {% endif %}
 </section>

@@ -9,6 +9,7 @@ from app.routes import auth, pages, reviews, documents, intake, legal_sources
 from app.routes import legal_analysis
 from app.security import AccessControlMiddleware, AdminSessionStore
 from app.services.ai_limits import ConcurrencyLimiter, RateLimiter
+from app.services.analysis_jobs import IntakeStore, JobStore
 
 
 def create_app(settings: SecuritySettings | None = None) -> FastAPI:
@@ -68,6 +69,11 @@ def create_app(settings: SecuritySettings | None = None) -> FastAPI:
     app.state.ai_inference_limiter = inference_limiter
     app.state.ai_rate_limiter = ai_rate_limiter
 
+    # Agent 2: Agent 1 results kept server-side for analysis jobs, and
+    # the in-memory job store (single worker, lost on restart)
+    app.state.intake_store = IntakeStore()
+    app.state.analysis_jobs = JobStore()
+
     # Admin API + AI access checks and AI limits, before any
     # body is parsed
     app.add_middleware(
@@ -92,7 +98,7 @@ def create_app(settings: SecuritySettings | None = None) -> FastAPI:
     app.include_router(reviews.router)
     app.include_router(documents.router)
     app.include_router(intake.router)
-    # Phase 2A.2: local-only UI preview with fictional mock data
+    # Agent 2: analysis jobs and the results page
     app.include_router(legal_analysis.router)
 
     # Legal Sources admin: login page, admin page and API.

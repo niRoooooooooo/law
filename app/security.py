@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 ADMIN_API_PREFIX = "/admin/legal-sources"
 
 # Routes that start Ollama work
-AI_PATHS = {"/intake/analyze"}
+AI_PATHS = {"/intake/analyze", "/legal-analysis/jobs"}
 
 # Header the admin UI sends on state-changing requests (CSRF guard).
 # Cross-site pages cannot add custom headers without CORS approval.

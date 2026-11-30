@@ -8,6 +8,10 @@
         <dd>{{ finding.jurisdiction }}</dd>
         <dt>Legal applicability</dt>
         <dd>{{ finding.legal_applicability }}</dd>
+        {% if finding.evidence_status %}
+        <dt>Evidence status</dt>
+        <dd><span class="badge la-badge-pending">{{ finding.evidence_status }}</span></dd>
+        {% endif %}
     </dl>
 
     {% if not verified %}
@@ -36,6 +40,10 @@
             <p class="mb-2">
                 {% if item.status == "rejected" %}
                 <span class="badge la-badge-rejected">Rejected — irrelevant or inapplicable</span>
+                {% elif item.status == "pending_supporting" %}
+                <span class="badge la-badge-pending">Cited — source pending legal review</span>
+                {% elif item.status == "not_relied" %}
+                <span class="badge la-badge-rejected">Retrieved, not relied on</span>
                 {% elif item.status == "verified_supporting" %}
                 <span class="badge la-badge-verified">Verified legal source</span>
                 {% else %}
@@ -50,7 +58,7 @@
                 <dt>Source</dt>
                 <dd>{{ item.source_title }}</dd>
                 <dt>Section / provision</dt>
-                <dd>{{ item.section }}</dd>
+                <dd>{{ item.section }}{% if item.section_id %} <code class="small">{{ item.section_id }}</code>{% endif %}</dd>
                 <dt>Source ID / version</dt>
                 <dd><code>{{ item.document_id }}</code> · v{{ item.version }}</dd>
                 <dt>Verification status</dt>

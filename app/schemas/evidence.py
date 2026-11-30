@@ -71,6 +71,8 @@ class EvidenceItem(BaseModel):
     # printed section identifier (e.g. "19A"; for an amending Act this
     # is the AMENDING Act's section), chapter, and what the text is
     section_number: str | None = None
+    # Agent 2 phase: printed section title (from the index; display only)
+    section_title: str | None = None
     chapter: str | None = None
     # "statutory_text" | "amendment_instruction" | ...
     provision_type: str | None = None

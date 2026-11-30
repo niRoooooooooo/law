@@ -3,4 +3,10 @@
     <p class="mb-0">
         <span class="badge la-badge-pending">{{ finding.verification_status }}</span>
     </p>
+    {% if finding.confidence %}
+    <p class="small text-muted mt-2 mb-0">
+        Analysis confidence: <strong>{{ finding.confidence }}</strong>
+        (confidence in this AI analysis, not proof of the law)
+    </p>
+    {% endif %}
 </section>

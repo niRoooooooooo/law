@@ -208,6 +208,13 @@ async def analyze_agreement(
         prepared_queries=prepared
     )
 
+    # Agent 2: keep Agent 1's result server-side so the user can start
+    # the legal analysis without re-extracting the agreement
+    intake_id = None
+    store = getattr(request.app.state, "intake_store", None)
+    if store is not None and analysis.clauses:
+        intake_id = store.put(analysis, text)
+
     # Return results to HTML
     return templates.TemplateResponse(
         request=request,
@@ -216,6 +223,7 @@ async def analyze_agreement(
             "analysis": analysis,
             "character_count": len(text),
             "evidence": evidence,
-            "recovery": recovery
+            "recovery": recovery,
+            "intake_id": intake_id
         }
     )

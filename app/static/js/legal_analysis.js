@@ -1,11 +1,46 @@
 /* Phase 2A.2: Legal Analysis results page interactions.
-   Vanilla JS, no dependencies, no animations, no network requests.
+   Vanilla JS, no dependencies, no animations. The only network
+   request is the Agent 2 progress poll on a running analysis.
    Everything starts collapsed (hidden in the HTML). */
 (function () {
     "use strict";
 
     var page = document.querySelector(".la-page");
     if (!page) {
+        return;
+    }
+
+    /* ---------- Agent 2: poll a running analysis, then reload ---------- */
+
+    var progress = document.getElementById("la-progress");
+    if (progress) {
+        var status = progress.getAttribute("data-status");
+        if (status === "queued" || status === "running") {
+            var url = progress.getAttribute("data-status-url");
+            var text = document.getElementById("la-progress-text");
+            var bar = document.getElementById("la-progress-bar");
+            var poll = function () {
+                fetch(url, { cache: "no-store", credentials: "same-origin" })
+                    .then(function (response) { return response.json(); })
+                    .then(function (job) {
+                        if (job.status === "done" || job.status === "failed") {
+                            window.location.reload();
+                            return;
+                        }
+                        if (job.total && text) {
+                            text.textContent = "Analysing: " + job.done + " of " +
+                                job.total + " clauses done…";
+                        }
+                        if (job.total && bar) {
+                            bar.style.width =
+                                Math.max(3, Math.round(100 * job.done / job.total)) + "%";
+                        }
+                        window.setTimeout(poll, 3000);
+                    })
+                    .catch(function () { window.setTimeout(poll, 5000); });
+            };
+            window.setTimeout(poll, 2000);
+        }
         return;
     }
 

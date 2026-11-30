@@ -27,8 +27,10 @@
                     </span>
                     <span class="la-finding-ref">
                         {% for clause in finding.original_clause %}Clause {{ clause.number }}{% if not loop.last %}, {% endif %}{% endfor %}
+                        {% if finding.page_references %}
                         — Page{{ "s" if finding.page_references|length > 1 else "" }}
                         {{ finding.page_references|join(", ") }}
+                        {% endif %}
                     </span>
                     <span class="la-finding-line">
                         <strong>{{ meta.why_label }}:</strong> {{ finding.short_explanation }}
@@ -46,7 +48,7 @@
                         <figure class="la-clause mb-2">
                             <figcaption class="la-clause-caption">
                                 Clause {{ clause.number }}: {{ clause.title }}
-                                <span class="text-muted">(page {{ clause.page }})</span>
+                                {% if clause.page %}<span class="text-muted">(page {{ clause.page }})</span>{% endif %}
                             </figcaption>
                             <blockquote class="la-quote mb-0">{{ clause.text }}</blockquote>
                         </figure>
@@ -61,14 +63,20 @@
                         <dl class="la-reasoning mb-0">
                             <dt>Why this flag</dt>
                             <dd>{{ finding.detailed_reasoning.why }}</dd>
+                            {% if finding.detailed_reasoning.obligations %}
                             <dt>Contractual obligations</dt>
                             <dd>{{ finding.detailed_reasoning.obligations }}</dd>
+                            {% endif %}
                             <dt>Affected party</dt>
                             <dd>{{ finding.affected_party }}</dd>
+                            {% if finding.detailed_reasoning.consequences %}
                             <dt>Potential consequences</dt>
                             <dd>{{ finding.detailed_reasoning.consequences }}</dd>
+                            {% endif %}
+                            {% if finding.detailed_reasoning.uncertainties %}
                             <dt>Uncertainties</dt>
                             <dd>{{ finding.detailed_reasoning.uncertainties }}</dd>
+                            {% endif %}
                         </dl>
                     </section>
 

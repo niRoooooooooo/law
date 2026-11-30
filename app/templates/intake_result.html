@@ -197,9 +197,26 @@
             Bangladesh law. They are not legal advice.
         </div>
 
+        {% if intake_id %}
+        <form method="POST" action="/legal-analysis/jobs" class="d-inline">
+            <input type="hidden" name="intake_id" value="{{ intake_id }}">
+            <button type="submit" class="btn btn-success me-2">
+                Analyse Agreement (red / yellow / green flags)
+            </button>
+        </form>
+        {% endif %}
+
         <a href="/review" class="btn btn-primary">
             Analyze Another Agreement
         </a>
+
+        {% if intake_id %}
+        <p class="small text-muted mt-2 mb-0">
+            The legal analysis runs on this computer's local AI model and
+            may take several minutes. It uses legal sources pending legal
+            review.
+        </p>
+        {% endif %}
 
     </div>
 </div>
