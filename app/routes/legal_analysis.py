@@ -66,7 +66,7 @@ async def start_legal_analysis(request: Request, intake_id: str = Form(...),
         choice = known if known in party_roles.ROLE_WORDS else None
 
     # How the agreement itself labels the user (asked when not found)
-    note = None
+    note, context = None, None
     if choice:
         allowed = label_choices(stored.agreement_text)
         chosen = party_label if party_label in allowed else None
@@ -87,7 +87,7 @@ async def start_legal_analysis(request: Request, intake_id: str = Form(...),
 
     try:
         job = state.analysis_jobs.start(intake_id, stored, runner, user_role=role,
-                                        role_note=note)
+                                        role_note=note, role_context=context)
     except JobBusy:
         raise HTTPException(
             status_code=503,
@@ -117,7 +117,8 @@ def legal_analysis_view(request: Request, job_id: str):
         context = build_results_context(job.result, job.analysis_input)
     else:
         context = {
-            "job": {"job_id": job.job_id, "status": job.status, "done": job.done,
+            "job": {"job_id": job.job_id, "status": job.status, "phase": job.phase,
+                    "done": job.done,
                     "total": job.total, "error": job.error,
                     "status_url": f"/legal-analysis/jobs/{job.job_id}"},
             "flag_meta": FLAG_META,

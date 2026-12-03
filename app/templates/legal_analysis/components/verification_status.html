@@ -1,8 +1,22 @@
 <section class="la-detail-block la-verification">
-    <h4 class="la-detail-title">Verification Status</h4>
+    <h4 class="la-detail-title">Second check (Agent 3)</h4>
+    {% if finding.verification %}
+    <p class="mb-1">
+        <span class="badge {{ finding.verification.css }}">{{ finding.verification.icon }} {{ finding.verification.text }}</span>
+        {% if finding.verification.originally %}
+        <span class="small text-muted ms-1">Originally: {{ finding.verification.originally }}</span>
+        {% endif %}
+    </p>
+    {% if finding.verification.notes %}
+    <ul class="small mb-0">
+        {% for note in finding.verification.notes %}<li>{{ note }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
     <p class="mb-0">
         <span class="badge la-badge-pending">{{ finding.verification_status }}</span>
     </p>
+    {% endif %}
     {% if finding.confidence %}
     <p class="small text-muted mt-2 mb-0">
         Analysis confidence: <strong>{{ finding.confidence }}</strong>

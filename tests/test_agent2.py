@@ -1607,3 +1607,123 @@ def test_verdict_banner_and_formal_titles_render():
     _, html = _render(result, data)
     assert "Overall: <strong>Consult a Lawyer</strong>" in html
     assert "not legal advice." in html
+
+
+# ------------------------------------------
+# Last fixes: who the duty is on, filter phrases, summary, affected party
+# ------------------------------------------
+
+RENTER = {"name": "Mr. Alpha Bravo", "label": "First Party",
+          "other_name": "Mr. Oscar Quebec", "other_label": "Second Party"}
+BN_TENANT = {"name": None, "label": "ভাড়াটিয়া", "other_name": None,
+             "other_label": "বাড়িওয়ালা"}
+
+
+@pytest.mark.parametrize("text, context, expected", [
+    ("If not, the second party has to accept any decision the first party takes.",
+     RENTER, "other side"),
+    ("If the vehicles are not available the second party has to provide replacement.",
+     RENTER, "other side"),
+    ("Mr. Oscar Quebec must keep the vehicle insured.", RENTER, "other side"),
+    ("The first party will pay the monthly rented amount.", RENTER, "you"),
+    ("Any party can cancel the agreement with a written notice.", RENTER, "both"),
+    ("The first party will pay rent and the second party must repair the car.", RENTER, "both"),
+    ("If any accident happens, the first party will not be responsible.", RENTER, "unclear"),
+    ("The second party shall have the right to end the agreement at any time.",
+     RENTER, "unclear"),                                  # a power, not a duty
+    ("The vehicle will be used in Dhaka.", RENTER, "unclear"),
+    ("বাড়িওয়ালা প্রতি মাসে রসিদ দিবেন।", BN_TENANT, "other side"),
+    ("ভাড়াটিয়া ৪৫,০০০ টাকা জামানত দিবেন।", BN_TENANT, "you"),
+    ("উভয় পক্ষ ৩০ দিনের নোটিশ দিবেন।", BN_TENANT, "both"),
+    ("বাড়িওয়ালা ভাড়ার রসিদ প্রদান করবেন না।", BN_TENANT, "unclear"),   # negated
+    ("বাসাটি ঢাকায় অবস্থিত।", BN_TENANT, "unclear"),
+    ("The second party has to provide replacement.", None, "unclear"),    # no labels
+])
+def test_duty_on_detection(text, context, expected):
+    assert party_roles.duty_on(text, context) == expected
+
+
+def test_red_becomes_yellow_only_for_other_side_duty_without_citation():
+    other = la.validate_finding(
+        la.ModelFinding(**model_finding("clause-1", "red", basis_type="contract_wording_only",
+                                        confidence="high")),
+        "clause-1", "Replacement", "The second party has to provide replacement.", [],
+        duty_on="other side")
+    assert other.risk_level == "yellow" and la.DUTY_NOTE in other.limitations
+
+    for duty in ("unclear", "you", "both"):
+        kept = la.validate_finding(
+            la.ModelFinding(**model_finding("clause-1", "red", basis_type="contract_wording_only",
+                                            confidence="high")),
+            "clause-1", "X", "Some clause.", [], duty_on=duty)
+        assert kept.risk_level == "red"
+
+    cited = _validate(model_finding("clause-1", "red", basis=["doc-rent:v2:s3"]))
+    cited_other = la.validate_finding(
+        la.ModelFinding(**model_finding("clause-1", "red", basis=["doc-rent:v2:s3"])),
+        "clause-1", CLAUSES[0][0], CLAUSES[0][1], [item(3)], duty_on="other side")
+    assert cited.risk_level == cited_other.risk_level == "red"
+
+
+def test_duty_on_reaches_the_prompt():
+    data = analysis_input([("Replacement", "The landlord must repair the roof within 7 days.")],
+                          evidence=[[]]).model_copy(update={"user_role_context": {
+                              "name": None, "label": "Tenant", "other_name": None,
+                              "other_label": "Landlord"}})
+    chat = FakeChat({"findings": [model_finding("clause-1", "red",
+                                                basis_type="contract_wording_only",
+                                                confidence="high")]}, summary_reply())
+    result = run(data, chat)
+    sent = json.loads(chat.calls[0]["messages"][1]["content"])["clauses"][0]
+    assert sent["duty_on"] == "other side"
+    assert "duty_on" in chat.calls[0]["messages"][0]["content"]
+    assert result.findings[0].risk_level == "yellow"
+
+
+@pytest.mark.parametrize("sentence", [
+    "You would have legal grounds to object.", "There is no legal basis to keep it.",
+    "This clause is legally binding.", "Such a clause is not enforceable.",
+    "This term is not valid in law.",
+])
+def test_last_legal_claim_phrases_are_removed(sentence):
+    assert la.checks.strip_legal_claims(f"The deposit has no return date. {sentence}",
+                                        set(), []) == ("The deposit has no return date.", 1)
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("There are also five yellow warnings.", "There are five yellow warnings."),
+    ("Also, the rent is clear.", "The rent is clear."),
+    ("However the deposit has no return date.", "The deposit has no return date."),
+    ("In addition, two clauses are fine.", "Two clauses are fine."),
+    ("The rent is clear.", "The rent is clear."),
+])
+def test_summary_leading_connector_is_dropped(raw, expected):
+    assert la.drop_leading_connector(raw) == expected
+
+
+def test_summary_connector_fixed_after_a_removed_sentence():
+    data = analysis_input(evidence=[[], []])
+    findings = {"findings": [model_finding("clause-1", "yellow", basis_type="evidence_gap"),
+                             model_finding("clause-2", "green", basis_type="evidence_gap")]}
+    result = run(data, FakeChat(findings, summary_reply(
+        "By law the deposit is too high. There are also two clauses that are fine for you.")))
+    assert result.overall_summary == "There are two clauses that are fine for you."
+
+
+def test_affected_party_shows_short_name_and_label():
+    base = analysis_input()
+    with_context = base.model_copy(update={
+        "user_role": "Mr. Alpha Bravo, owner of Delta Transport, House 1, Dhaka "
+                     "(a party named in the agreement)",
+        "user_role_context": RENTER})
+    assert analysis_view.affected_party(with_context) == "You — Mr. Alpha Bravo (First Party)"
+    label_only = base.model_copy(update={"user_role_context": BN_TENANT})
+    assert analysis_view.affected_party(label_only) == "You (ভাড়াটিয়া)"
+    no_context = base.model_copy(update={
+        "user_role": "Mr. Alpha Bravo, owner of Delta Transport, House 1, Dhaka "
+                     "(a party named in the agreement)"})
+    assert analysis_view.affected_party(no_context) == "You — Mr. Alpha Bravo"
+    result, data = _finished()
+    context = analysis_view.build_results_context(result, with_context)
+    assert context["agreement"]["user_role"] == "You — Mr. Alpha Bravo (First Party)"
+    assert "House 1" not in context["findings_by_flag"]["red"][0]["affected_party"]

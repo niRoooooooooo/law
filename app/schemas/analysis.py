@@ -37,6 +37,25 @@ class DroppedCitation(BaseModel):
     reason: str
 
 
+class Verification(BaseModel):
+    """Agent 3 (independent verifier) outcome for one finding."""
+    # confirmed | adjusted | closer_look | rules_only | not_checked
+    status: Literal["confirmed", "adjusted", "closer_look", "rules_only", "not_checked"]
+    checked_by: Literal["model", "rules"] = "rules"
+    # Machine-readable issue codes (citation_missing, topic_mismatch, ...)
+    issues: list[str] = Field(default_factory=list)
+    # Plain sentences shown on the card
+    notes: list[str] = Field(default_factory=list)
+    reason: str = ""                       # verifier model's one sentence
+    removed_citations: list[DroppedCitation] = Field(default_factory=list)
+    # Audit trail: Agent 2's values before verification
+    original_risk_level: str | None = None
+    original_confidence: str | None = None
+    original_legal_basis: list[LegalBasisItem] = Field(default_factory=list)
+    original_headline: str | None = None
+    original_risk_reason: str | None = None
+
+
 class Finding(BaseModel):
     clause_id: str
     clause_title: str
@@ -69,6 +88,8 @@ class Finding(BaseModel):
     # Display-only: closest related retrieved section when nothing was
     # cited (never evidence, never supports a red)
     closest_reference: str | None = None
+    # Agent 3 (None = not verified, e.g. results saved before Agent 3)
+    verification: Verification | None = None
     # "model", or "rule" for formal clauses decided by code (no model call)
     assessed_by: Literal["model", "rule"] = "model"
 
@@ -95,6 +116,11 @@ class AnalysisResult(BaseModel):
     # Agreement-level pass (contradictions, missing clauses)
     agreement_check: Literal["done", "failed", "skipped"] = "skipped"
     agreement_check_seconds: float = 0.0
+    # Agent 3
+    verification_status: Literal["done", "failed", "skipped"] = "skipped"
+    verification_summary: str = ""
+    verifier_model: str | None = None
+    verifier_seconds: float = 0.0
     summary_source: Literal["model", "template"] = "template"
 
 
@@ -153,3 +179,24 @@ class ModelMissing(BaseModel):
 class ModelAgreementReply(BaseModel):
     contradictions: list[ModelContradiction] = Field(default_factory=list, max_length=4)
     missing: list[ModelMissing] = Field(default_factory=list, max_length=8)
+
+
+# ------------------------------------------
+# What the VERIFIER model returns (Agent 3)
+# ------------------------------------------
+
+class ModelCitationCheck(BaseModel):
+    section_id: str = Field(max_length=200)
+    support: Literal["supports", "partly", "does_not_support", "unrelated"]
+    # Exact sentence from the stored section text ("" if none)
+    quote: str = Field(default="", max_length=500)
+
+
+class ModelVerification(BaseModel):
+    citations: list[ModelCitationCheck] = Field(default_factory=list, max_length=5)
+    flag_justified: Literal["yes", "too_severe", "too_mild", "wrong_side"]
+    recommendation_consistent: bool
+    overconfident: bool
+    # Only meaningful when the duty is on the other side
+    explains_correct_side: Literal["yes", "no", "not_applicable"]
+    reason: str = Field(max_length=300)

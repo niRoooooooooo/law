@@ -54,6 +54,8 @@ class LegalAnalysisInput(BaseModel):
     # Agent 2 phase: how the agreement labels the user and the other side
     # (app.services.party_roles); set from the intake page choice
     user_role_note: str | None = None
+    # name / label / other_name / other_label (party_roles.role_context)
+    user_role_context: dict | None = None
     parties: list[str] = Field(default_factory=list)
     clauses: list[ExtractedClause] = Field(default_factory=list)
     clarifications: list[ClarificationItem] = Field(default_factory=list)

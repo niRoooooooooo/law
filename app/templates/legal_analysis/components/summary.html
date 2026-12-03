@@ -33,6 +33,11 @@
         <dd class="col-sm-7 col-md-8">{{ agreement.analysis_status }}</dd>
     </dl>
 
+    {% if verification_summary %}
+    <p class="mt-3 mb-0 la-verification-summary"><strong>{{ verification_summary }}</strong>
+        {% if verification_failed %}<span class="text-danger">The second check did not run; these results were not independently checked.</span>{% endif %}</p>
+    {% endif %}
+
     {% if overall_summary %}
     <h4 class="h6 mt-3 mb-1">Overall summary</h4>
     <p class="mb-0 la-overall-summary">{{ overall_summary }}</p>

@@ -50,6 +50,11 @@
                         <strong>{{ meta.future_label }}:</strong> {{ finding.future_implication }}
                     </span>
                     {% endif %}
+                    {% if finding.verification and finding.verification.status in ["adjusted", "closer_look", "not_checked"] %}
+                    <span class="la-finding-line la-verification-line">
+                        <strong>{{ finding.verification.icon }} {{ finding.verification.text }}</strong>{% if finding.verification.originally %} — Originally: {{ finding.verification.originally }}{% endif %}{% if finding.verification.reason %}. {{ finding.verification.reason }}{% endif %}
+                    </span>
+                    {% endif %}
                     {% for line in finding.source_lines or [] %}
                     <span class="la-finding-line la-based-on">
                         {% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}

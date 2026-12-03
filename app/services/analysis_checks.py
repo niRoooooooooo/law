@@ -229,7 +229,8 @@ _LAW_CLAIM = re.compile(
     r"\bentitled to\b|\blegal (?:way|right)s?\b|\blegally entitled\b|"
     r"\bthe law protects\b|\blegal recourse\b|\blegal action is possible\b|"
     r"\b(?:common |standard )?practice in bangladesh\b|\bstandard practice\b|"
-    r"\bindefinitely\b|\bcourt will\b|\bcourts\b|\billegal\b|\bunlawful\b|\blawful\b|"
+    r"\bindefinitely\b|\bcourt will\b|\bcourts\b|\blegal ground|\blegal basis to\b|"
+    r"\blegally binding\b|\benforceable\b|\bnot valid in law\b|\billegal\b|\bunlawful\b|\blawful\b|"
     r"আইন(?!জীবী)|বেআইনি|অবৈধ|বিধিবদ্ধ|অধিকারী",
     re.IGNORECASE,
 )

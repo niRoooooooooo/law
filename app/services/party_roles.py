@@ -224,8 +224,13 @@ def role_note(context: dict) -> str | None:
 _DUTY_VERB_EN = (r"(?:has to|have to|must|shall|will|is responsible|are responsible|"
                  r"agrees? to|is liable|are liable|is required to|is obliged to|should)")
 # "will not be responsible" removes a duty; "shall not / must not" is still one
-_NO_DUTY = re.compile(r"^\s*(?:will|is|are)\s+not\b|^\s*(?:is|are)\s+responsible\s+not\b",
-                      re.IGNORECASE)
+_NO_DUTY = re.compile(
+    r"^\s*(?:will|is|are)\s+not\b|"
+    # A power or right over the user is not a duty ("shall have the right
+    # to evict", "will be entitled to keep")
+    r"^\s*\w+\s+(?:have|has)\s+(?:the\s+)?(?:right|power|option|discretion)\b|"
+    r"^\s*\w+\s+(?:be\s+)?(?:entitled|allowed|permitted|free)\b",
+    re.IGNORECASE)
 _DUTY_VERB_BN = r"(?:করিতে হইবে|করতে হবে|দিতে হবে|বাধ্য|দায়ী|দিবেন|করবেন|করিবেন)"
 _MUTUAL = re.compile(r"either party|both parties|each party|any party|each of the parties|"
                      r"উভয় পক্ষ|যেকোনো পক্ষ|প্রত্যেক পক্ষ", re.IGNORECASE)
@@ -246,8 +251,9 @@ def _subject_duty(sentence: str, names: list[str]) -> bool:
             rest = sentence[match.start(1):]
             if not _NO_DUTY.search(rest):
                 return True
-        # Bangla: verb at the end, after the subject
-        if re.search(who + r"[^।.]{0,80}?" + _DUTY_VERB_BN, sentence, re.IGNORECASE) and \
+        # Bangla: verb at the end, after the subject (not when negated: "… না")
+        if re.search(who + r"[^।.]{0,80}?" + _DUTY_VERB_BN + r"(?!\s*না)", sentence,
+                     re.IGNORECASE) and \
                 not re.search(who, sentence, re.IGNORECASE).group(0).isascii():
             return True
     return False

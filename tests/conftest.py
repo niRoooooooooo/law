@@ -63,3 +63,7 @@ def _no_real_agent2_model(monkeypatch):
     monkeypatch.setattr(legal_analysis, "chat_with_ollama", blocked)
     monkeypatch.setattr(legal_analysis, "free_other_models", no_op)
     monkeypatch.setattr(legal_analysis, "unload_model", no_op)
+
+    # Agent 3 (verifier) has its own model access: blocked the same way
+    from app.agents import verifier
+    monkeypatch.setattr(verifier, "chat_with_ollama", blocked)

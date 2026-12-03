@@ -1,0 +1,944 @@
+{
+ "source": "Real Agent 2 result (qwen3.5:9b) saved during development; fictional or redacted agreement text.",
+ "result": {
+  "overall_summary": "This agreement has 3 serious issues that could hurt you, including a clause allowing eviction in just 15 days and a requirement for a large security deposit despite legal limits. There are also 4 missing details like the tenancy period, repair responsibilities, utility bills, and rent increase rules that need to be added before you sign. The 2 positive points confirm clear rent amounts and standard signature requirements, but please note that this review is pending final legal verification.",
+  "risk_counts": {
+   "red": 3,
+   "yellow": 4,
+   "green": 2,
+   "not_analysed": 0
+  },
+  "findings": [
+   {
+    "clause_id": "clause-1",
+    "clause_title": "মাসিক ভাড়া",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-1"
+    ],
+    "risk_level": "green",
+    "original_clause": "মাসিক ভাড়া ১৫,০০০ টাকা, প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধ করতে হবে। প্রতিবার ভাড়া দেওয়ার পর রসিদ দেওয়া হবে।",
+    "headline": "Clear rent amount and receipt promise",
+    "trigger_quote": "মাসিক ভাড়া ১৫,০০০ টাকা, প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধ করতে হবে। প্রতিবার ভাড়া দেওয়ার পর রসিদ দেওয়া হবে।",
+    "problem": "",
+    "risk_reason": "The rent amount and due date are clear, and the landlord promises to give a receipt immediately after payment.",
+    "example": "",
+    "future_consequence": "You will know exactly when to pay and will get proof of payment every time.",
+    "recommendation": "No change needed.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s7",
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-2",
+    "clause_title": "জামানত",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-2"
+    ],
+    "risk_level": "red",
+    "original_clause": "ভাড়াটিয়া বাসায় ওঠার আগে ৪৫,০০০ টাকা জামানত দিবেন।",
+    "headline": "This clause can hurt you as written",
+    "trigger_quote": "৪৫,০০০ টাকা জামানত দিবেন",
+    "problem": "",
+    "risk_reason": "Section 10 of the Premises Rent Control Act says landlords cannot demand a security deposit or more than one month's advance rent without the Controller's prior approval.",
+    "example": "You move into a house in Dhaka and pay ৳45,000 as 'jamat' (deposit). You lose your money if the owner keeps it.",
+    "future_consequence": "You could lose a large sum of money that the landlord is not allowed to keep under normal rules.",
+    "recommendation": "Ask to change the clause to: 'The tenant will pay only one month's rent in advance. No other security deposit will be taken unless approved by the Controller.'",
+    "suggested_wording": null,
+    "legal_basis": [
+     {
+      "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s4",
+      "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+      "section_number": "10",
+      "how_it_applies": "Section 10 bars demanding a security deposit or more than one month's advance rent without the Controller's approval."
+     }
+    ],
+    "basis_type": "legal_evidence",
+    "evidence_status": "pending_review",
+    "confidence": "medium",
+    "limitations": [
+     "A statement about what the law says was removed because no supplied legal section was cited for it.",
+     "Text the AI wrote in Bangla was removed: explanations are shown in English only.",
+     "Based on sources pending legal review (not verified law)."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-3",
+    "clause_title": "উচ্ছেদ",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-3"
+    ],
+    "risk_level": "red",
+    "original_clause": "ভাড়া পরিশোধ করলেও বাড়িওয়ালা ১৫ দিনের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন।",
+    "headline": "Landlord can evict you in 15 days even if rent is paid",
+    "trigger_quote": "ভাড়া পরিশোধ করলেও বাড়িওয়ালা ১৫ দিনের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন।",
+    "problem": "",
+    "risk_reason": "Section 18 of the Premises Rent Control Act, 1991 states that no order for recovery of possession shall be made while you pay the full permissible rent and observe tenancy conditions. This clause ignores that legal protection and lets the landlord evict you easily.",
+    "example": "You pay your monthly rent on time every month, but the landlord decides to sell the house or wants to live there himself. He gives you a 15-day notice to leave, forcing you to move out immediately despite having paid all dues.",
+    "future_consequence": "You could be forced to leave your home very quickly without legal recourse.",
+    "recommendation": "Ask for this clause to be changed before signing.",
+    "suggested_wording": null,
+    "legal_basis": [
+     {
+      "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s10",
+      "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+      "section_number": "18",
+      "how_it_applies": "Section 18 bars any order for recovery of possession while the tenant pays full permissible rent and follows tenancy conditions."
+     }
+    ],
+    "basis_type": "legal_evidence",
+    "evidence_status": "pending_review",
+    "confidence": "medium",
+    "limitations": [
+     "A statement about what the law says was removed because no supplied legal section was cited for it.",
+     "Based on sources pending legal review (not verified law)."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-4",
+    "clause_title": "স্বাক্ষর",
+    "kind": "clause",
+    "clause_ids": [],
+    "risk_level": "green",
+    "original_clause": "উভয় পক্ষের স্বাক্ষর।",
+    "headline": "",
+    "trigger_quote": null,
+    "problem": "",
+    "risk_reason": "Standard formal clause (signatures, witnesses, party details, date, place, language or copies); no legal risk assessed.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Check that names, dates and signatures are complete and correct before signing.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "Formal clause: checked by a fixed rule, not by the AI model."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "rule"
+   },
+   {
+    "clause_id": "contradiction-1",
+    "clause_title": "জামানত / উচ্ছেদ",
+    "kind": "contradiction",
+    "clause_ids": [
+     "clause-2",
+     "clause-3"
+    ],
+    "risk_level": "red",
+    "original_clause": "ভাড়াটিয়া বাসায় ওঠার আগে ৪৫,০০০ টাকা জামানত দিবেন।\n\nভাড়া পরিশোধ করলেও বাড়িওয়ালা ১৫ দিনের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন।",
+    "headline": "High Deposit vs Easy Eviction Risk",
+    "trigger_quote": null,
+    "problem": "The agreement requires a large security deposit of 45,000 BDT but allows the landlord to evict you with only 15 days' notice even if you pay rent on time.",
+    "risk_reason": "The agreement requires a large security deposit of 45,000 BDT but allows the landlord to evict you with only 15 days' notice even if you pay rent on time.",
+    "example": "You move in and pay the 45,000 BDT deposit. You pay your monthly rent of 15,000 BDT by the 5th of every month without any delay. However, because the notice period is only 15 days, the landlord can decide to kick you out on the 20th of next month simply because they want to sell the house or use it for themselves, leaving you with no time to find a new place.",
+    "future_consequence": "",
+    "recommendation": "Increase the notice period to at least 3 months to match standard fair tenancy practices in Bangladesh and ensure the deposit is returned within a specific timeframe if you leave peacefully.",
+    "suggested_wording": "The landlord shall not terminate this agreement or evict the tenant without providing a written notice of at least three (3) months. If the tenant vacates the premises voluntarily after paying all dues, the security deposit of 45,000 BDT shall be refunded within thirty (30) days.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check, which compares the clauses."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "missing-1",
+    "clause_title": "Missing: tenancy period",
+    "kind": "missing",
+    "clause_ids": [],
+    "risk_level": "yellow",
+    "original_clause": "",
+    "headline": "Missing: tenancy period",
+    "trigger_quote": null,
+    "problem": "The agreement does not cover tenancy period.",
+    "risk_reason": "Without a fixed start and end date, you might be treated as a monthly tenant with no guaranteed stability, making it easy for the landlord to change terms or evict you at any time.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Ask to add a clause on tenancy period. A sample clause is shown below.",
+    "suggested_wording": "This agreement shall commence on [Start Date] and continue for a period of one (1) year, ending on [End Date], unless terminated earlier by mutual written consent.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check of important clauses for this type of agreement."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "missing-2",
+    "clause_title": "Missing: repairs",
+    "kind": "missing",
+    "clause_ids": [],
+    "risk_level": "yellow",
+    "original_clause": "",
+    "headline": "Missing: repairs",
+    "trigger_quote": null,
+    "problem": "The agreement does not cover repairs.",
+    "risk_reason": "If the roof leaks or pipes burst and no one is responsible for fixing them, you could be forced to pay for major repairs or live in a damaged house.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Ask to add a clause on repairs. A sample clause is shown below.",
+    "suggested_wording": "The landlord shall be responsible for all structural repairs and maintenance of the building, including plumbing, electrical wiring, and the roof. The tenant shall only be responsible for minor day-to-day upkeep like keeping the house clean.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check of important clauses for this type of agreement."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "missing-3",
+    "clause_title": "Missing: utilities",
+    "kind": "missing",
+    "clause_ids": [],
+    "risk_level": "yellow",
+    "original_clause": "",
+    "headline": "Missing: utilities",
+    "trigger_quote": null,
+    "problem": "The agreement does not cover utilities.",
+    "risk_reason": "If electricity or water bills are not clearly assigned, you might end up paying for the whole building's usage instead of just your flat.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Ask to add a clause on utilities. A sample clause is shown below.",
+    "suggested_wording": "The tenant shall pay only their share of electricity and water bills based on the meter reading in their specific unit. The landlord shall handle all other utility charges and taxes related to the property.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check of important clauses for this type of agreement."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "missing-4",
+    "clause_title": "Missing: rent increase",
+    "kind": "missing",
+    "clause_ids": [],
+    "risk_level": "yellow",
+    "original_clause": "",
+    "headline": "Missing: rent increase",
+    "trigger_quote": null,
+    "problem": "The agreement does not cover rent increase.",
+    "risk_reason": "Without a rule against sudden rent hikes, the landlord could demand a higher rent every month or year without any warning or agreement.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Ask to add a clause on rent increase. A sample clause is shown below.",
+    "suggested_wording": "The monthly rent of 15,000 BDT shall remain fixed for the duration of this tenancy. Any increase in rent must be agreed upon in writing by both parties at least three months before it takes effect.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check of important clauses for this type of agreement."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   }
+  ],
+  "limitations": [
+   "Findings are based on legal sources pending legal review; they are not verified law and this is not legal advice.",
+   "Evidence items are keyword search results, not legal conclusions.",
+   "Category eligibility does not mean a retrieved law applies.",
+   "No retrieved evidence does not mean a clause is lawful.",
+   "Unverified and unofficially translated sources are not authoritative legal text.",
+   "Which party do you represent in this agreement?"
+  ],
+  "model": "qwen3.5:9b",
+  "elapsed_seconds": 464.1,
+  "evidence_mode": "pending_review",
+  "model_calls": 5,
+  "user_role": "Tenant",
+  "coverage_gaps": [],
+  "agreement_check": "done",
+  "agreement_check_seconds": 176.8,
+  "summary_source": "model"
+ },
+ "input": {
+  "interface_version": "agent2-input-1",
+  "agreement_text": "",
+  "agreement_type": "house_rent",
+  "agreement_language": "bn",
+  "user_role": "Tenant",
+  "parties": [
+   "কাল্পনিক কারিম",
+   "কাল্পনিক রহিম"
+  ],
+  "clauses": [
+   {
+    "title": "মাসিক ভাড়া",
+    "exact_text": "মাসিক ভাড়া ১৫,০০০ টাকা, প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধ করতে হবে। প্রতিবার ভাড়া দেওয়ার পর রসিদ দেওয়া হবে।"
+   },
+   {
+    "title": "জামানত",
+    "exact_text": "ভাড়াটিয়া বাসায় ওঠার আগে ৪৫,০০০ টাকা জামানত দিবেন।"
+   },
+   {
+    "title": "উচ্ছেদ",
+    "exact_text": "ভাড়া পরিশোধ করলেও বাড়িওয়ালা ১৫ দিনের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন।"
+   },
+   {
+    "title": "স্বাক্ষর",
+    "exact_text": "উভয় পক্ষের স্বাক্ষর।"
+   }
+  ],
+  "clarifications": [
+   {
+    "question": "Which party do you represent in this agreement?",
+    "answer": null
+   }
+  ],
+  "evidence": {
+   "mode": "pending_review",
+   "agreement_type": "house_rent",
+   "jurisdiction": "BD",
+   "jurisdiction_status": "established",
+   "jurisdiction_basis": "agreement text names 'বাংলাদেশ'",
+   "eligible_source_count": 4,
+   "excluded_by_mode_count": 0,
+   "clauses": [
+    {
+     "clause_id": "clause-1",
+     "clause_title": "মাসিক ভাড়া",
+     "clause_exact_text": "মাসিক ভাড়া ১৫,০০০ টাকা, প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধ করতে হবে। প্রতিবার ভাড়া দেওয়ার পর রসিদ দেওয়া হবে।",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "মাসিক ভাড়া Monthly Rent rent",
+      "মাসিক ভাড়া টাকা প্রতি মাসের তারিখের মধ্যে পরিশোধ করতে হবে প্রতিবার দেওয়ার পর রসিদ দেওয়া monthly rent bdt paid five day 5th month receipt issu pay",
+      "pay due receipt"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s7",
+       "section_index": 7,
+       "section_heading": "Section 13. Issue of receipt for rent",
+       "excerpt": "(1) Where rent is paid by the tenant, the landlord shall immediately give the tenant a signed receipt for the\nrent in the form prescribed by the rules.\n(2) The landlord shall preserve a counterfoil of the rent receipt.",
+       "excerpt_is_full_section": false,
+       "page_start": 2,
+       "page_end": 2,
+       "relevance_score": 26.34,
+       "matched_terms": [
+        "issu",
+        "paid",
+        "receipt",
+        "rent"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "13",
+       "section_title": "Issue of receipt for rent",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s13",
+       "section_index": 13,
+       "section_heading": "Section 27. Penalty for failure to issue rent receipt",
+       "excerpt": "Source PDF page(s): 15\nIf a landlord who is required to give a written receipt to the tenant for rent under section 13 refuses or fails\nto give such receipt, the landlord shall, on the complaint of the affected tenant, be liable to a fine amounting\nto twice the sum received.",
+       "excerpt_is_full_section": true,
+       "page_start": 3,
+       "page_end": 4,
+       "relevance_score": 21.35,
+       "matched_terms": [
+        "issu",
+        "receipt",
+        "rent"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "27",
+       "section_title": "Penalty for failure to issue rent receipt",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "abaee63e-ab3e-420f-9a8e-97323481e76f",
+       "source_title": "Contract Act, 1872",
+       "version": 2,
+       "section_id": "abaee63e-ab3e-420f-9a8e-97323481e76f:v2:s86",
+       "section_index": 86,
+       "section_heading": "129.  A guarantee which extends to a series of transactions",
+       "excerpt": "(c)  A guarantees payment to B of the price of five sacks of\nflour to be delivered by B to C and to be paid for in a month. B\ndelivers five sacks to C. C pays for them. Afterwards B delivers four\nsacks to C, which C does not pay for.",
+       "excerpt_is_full_section": false,
+       "page_start": 54,
+       "page_end": 55,
+       "relevance_score": 20.48,
+       "matched_terms": [
+        "due",
+        "five",
+        "month",
+        "paid",
+        "pay",
+        "rent"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "129",
+       "section_title": "\"Continuing guarantee\"",
+       "chapter": "CHAPTER VIII — OF INDEMNITY AND GUARANTEE",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:46.867797Z",
+       "agreement_categories": [
+        "house_rent",
+        "employment",
+        "service"
+       ],
+       "act_number": null,
+       "act_year": 1872,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "bn",
+      "translation_status": "translated",
+      "glossary_terms": [
+       "rent",
+       "receipt",
+       "payment"
+      ],
+      "translated_title": "Monthly Rent",
+      "translated_text": "Monthly rent is 15,000 BDT. It must be paid within five days of the 5th day of each month. A receipt shall be issued after each payment of rent.",
+      "translated_terms": [
+       "rent",
+       "payment",
+       "receipt"
+      ],
+      "preserved_facts": [
+       "15,000 টাকা"
+      ],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": true,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-2",
+     "clause_title": "জামানত",
+     "clause_exact_text": "ভাড়াটিয়া বাসায় ওঠার আগে ৪৫,০০০ টাকা জামানত দিবেন।",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "জামানত Deposit security deposit",
+      "ভাড়াটিয়া বাসায় ওঠার আগে টাকা জামানত দিবেন deposit bdt paid tenant mov rent hous pay tenancy security premis",
+      "refund return deduct"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s4",
+       "section_index": 4,
+       "section_heading": "Section 10. Prohibition on demand of premium and similar payments",
+       "excerpt": "No person shall, in consideration of the grant, renewal or extension of a tenancy of any premises—\n(a) demand or receive any premium, salami, security deposit or similar sum in addition to the rent, or give\nany assurance that such a sum will be demanded or received; or\n(b) without the prior approval of the Controller, demand or receive more than one month's rent by way of\nadvance rent.",
+       "excerpt_is_full_section": false,
+       "page_start": 1,
+       "page_end": 1,
+       "relevance_score": 30.36,
+       "matched_terms": [
+        "deposit",
+        "pay",
+        "premis",
+        "rent",
+        "security",
+        "tenancy"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "10",
+       "section_title": "Prohibition on demand of premium and similar payments",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s5",
+       "section_index": 5,
+       "section_heading": "Section 11. Exception for long-term letting for development",
+       "excerpt": "Source PDF page(s): 4–5\nNotwithstanding anything contained in section 10, where premises are let for a term of not less than twenty\nyears for development by construction or reconstruction, and the term of that tenancy is not terminable at\nthe will of the landlord within ten years from the commencement of the tenancy, the landlord may receive a\npremium, salami, security deposit or similar sum in addition to the rent of the premises.",
+       "excerpt_is_full_section": true,
+       "page_start": 2,
+       "page_end": 2,
+       "relevance_score": 29.06,
+       "matched_terms": [
+        "deposit",
+        "premis",
+        "rent",
+        "security",
+        "tenancy"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "11",
+       "section_title": "Exception for long-term letting for development",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s11",
+       "section_index": 11,
+       "section_heading": "Section 20. Protection against the use of receipt or withdrawal of deposited rent as evidence of admission",
+       "excerpt": "Source PDF page(s): 11\nWhere the landlord receives rent remitted by postal money order under section 18(5) or 19(1), or withdraws\nrent deposited under section 19, the receipt or withdrawal shall not of itself be used in evidence against the\nlandlord as an admission that the rent stated in the money order or application for deposit is the standard\nrent, or that the tenant has a right to continue in possession of the premises.",
+       "excerpt_is_full_section": true,
+       "page_start": 3,
+       "page_end": 3,
+       "relevance_score": 25.77,
+       "matched_terms": [
+        "deposit",
+        "premis",
+        "rent",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "20",
+       "section_title": "Protection against the use of receipt or withdrawal of deposited rent as evidence of admission",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "bn",
+      "translation_status": "translated",
+      "glossary_terms": [
+       "tenant",
+       "security",
+       "deposit",
+       "premises",
+       "house"
+      ],
+      "translated_title": "Deposit",
+      "translated_text": "A deposit of 45,000 BDT shall be paid by the tenant before moving into the rented house.",
+      "translated_terms": [
+       "deposit",
+       "payment",
+       "tenancy"
+      ],
+      "preserved_facts": [
+       "45,000 টাকা"
+      ],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": true,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-3",
+     "clause_title": "উচ্ছেদ",
+     "clause_exact_text": "ভাড়া পরিশোধ করলেও বাড়িওয়ালা ১৫ দিনের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন।",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "উচ্ছেদ Termination eviction recovery possession",
+      "ভাড়া পরিশোধ করলেও বাড়িওয়ালা দিনের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন even rent paid landlord termin tenancy notic day tenant evict recovery possess pay",
+      "notic vac lockout"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s10",
+       "section_index": 10,
+       "section_heading": "Section 18. Protection against eviction where permissible rent is paid — subsections (1) and (2) only",
+       "excerpt": "(1) Notwithstanding anything contained in the Transfer of Property Act, 1882 (IV of 1882), or the Contract\nAct, 1872 (IX of 1872), so long as the tenant pays the full amount of rent permissible under this Act and\nobserves the conditions of the tenancy, no order or decree for recovery of possession of the premises in\nfavour of the landlord shall be made:\nProvided that nothing in this subsection shall apply where—\n(a) the tenant commits an act",
+       "excerpt_is_full_section": false,
+       "page_start": 2,
+       "page_end": 3,
+       "relevance_score": 43.49,
+       "matched_terms": [
+        "evict",
+        "landlord",
+        "paid",
+        "pay",
+        "possess",
+        "recovery",
+        "rent",
+        "tenancy",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "18",
+       "section_title": "Protection against eviction where permissible rent is paid — subsections (1) and (2) only",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s12",
+       "section_index": 12,
+       "section_heading": "Section 24. Penalty for interference with amenities",
+       "excerpt": "Source PDF page(s): 14\nExcept where a court has made an order or decree for recovery of possession of premises under section\n18(1), if the landlord, with intent to compel the tenant to vacate the premises, fails to carry out repairs or\nnecessary work, or wilfully interferes with the use of facilities enjoyed by the tenant, or cuts off a supply or\nservice connected with the premises, the landlord shall, on the complaint of the affected tenant, be",
+       "excerpt_is_full_section": false,
+       "page_start": 3,
+       "page_end": 3,
+       "relevance_score": 27.51,
+       "matched_terms": [
+        "landlord",
+        "possess",
+        "recovery",
+        "tenant",
+        "vac"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "24",
+       "section_title": "Penalty for interference with amenities",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "bn",
+      "translation_status": "translated",
+      "glossary_terms": [
+       "tenant",
+       "landlord",
+       "rent",
+       "eviction",
+       "recovery",
+       "possession",
+       "notice",
+       "payment"
+      ],
+      "translated_title": "Termination",
+      "translated_text": "Even if rent is paid, the landlord may terminate the tenancy with a notice of 15 days.",
+      "translated_terms": [
+       "termination",
+       "notice",
+       "tenancy"
+      ],
+      "preserved_facts": [
+       "15 দিন"
+      ],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": true,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-4",
+     "clause_title": "স্বাক্ষর",
+     "clause_exact_text": "উভয় পক্ষের স্বাক্ষর।",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "স্বাক্ষর Signature",
+      "উভয় পক্ষের স্বাক্ষর signatur party"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s40",
+       "section_index": 40,
+       "section_heading": "38.  Form and contents of arbitral award._ (1) An arbitral award shall be moxie in writing and",
+       "excerpt": "(2)  In arbitral proceedings with more than one arbitrator, the signatures of the\nmajority of all the members of the arbitral tribunal shall be sufficient so long as\nthe reason for any omitted signature is stated.\n(3)  No reasons shall have to be stated by the arbitral tribunal where the parties have\nagreed that no reasons are to be given, or the award is an arbitral award on agreed\nterms under section 22.",
+       "excerpt_is_full_section": false,
+       "page_start": 16,
+       "page_end": 17,
+       "relevance_score": 10.58,
+       "matched_terms": [
+        "party",
+        "signatur"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "38",
+       "section_title": "Form and contents of arbitral award",
+       "chapter": "CHAPTER VII",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "bn",
+      "translation_status": "translated",
+      "glossary_terms": [
+       "party"
+      ],
+      "translated_title": "Signature",
+      "translated_text": "Signature of both parties.",
+      "translated_terms": [
+       "signature",
+       "parties",
+       "agreement"
+      ],
+      "preserved_facts": [],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": true,
+      "warnings": []
+     }
+    }
+   ],
+   "error": null,
+   "query_llm_calls": 1,
+   "disclaimer": "Search results only. Passages were matched by shared terminology; this does not mean the law applies to the agreement or that any clause is lawful or unlawful."
+  },
+  "evidence_warnings": [
+   "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+   "UNVERIFIED source - pending legal review"
+  ],
+  "missing_information": [
+   {
+    "item": "Which party do you represent in this agreement?",
+    "kind": "clarification",
+    "clause_id": null
+   }
+  ],
+  "limitations": [
+   "Evidence items are keyword search results, not legal conclusions.",
+   "Category eligibility does not mean a retrieved law applies.",
+   "No retrieved evidence does not mean a clause is lawful.",
+   "Unverified and unofficially translated sources are not authoritative legal text."
+  ],
+  "user_role_context": {
+   "name": null,
+   "label": "ভাড়াটিয়া",
+   "other_name": null,
+   "other_label": "বাড়িওয়ালা"
+  },
+  "user_role_note": "You are reviewing for the user, called 'ভাড়াটিয়া' in this agreement. The other side is the other party, called 'বাড়িওয়ালা'. A clause that limits YOUR duties or protects YOU is GREEN for you."
+ }
+}

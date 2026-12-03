@@ -26,6 +26,7 @@
             {% else %}
             <p class="mb-2" id="la-progress-text">
                 {% if job.status == "queued" %}Waiting to start…
+                {% elif job.phase == "verifying" %}Double-checking findings {{ job.done }} of {{ job.total or "…" }}…
                 {% else %}Analysing clause {{ job.done }} of {{ job.total or "…" }}…{% endif %}
             </p>
             <div class="progress" role="progressbar" aria-label="Analysis progress"

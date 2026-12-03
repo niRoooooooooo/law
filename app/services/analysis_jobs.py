@@ -83,8 +83,10 @@ class AnalysisJob:
     job_id: str
     intake_id: str
     status: str = "queued"          # queued | running | done | failed
+    phase: str = "analysing"        # analysing (Agent 2) | verifying (Agent 3)
     user_role: str | None = None    # chosen on the intake page (or Agent 1's)
     role_note: str | None = None    # party_roles.role_note (who the user is)
+    role_context: dict | None = None  # party_roles.role_context (labels, names)
     done: int = 0
     total: int = 0
     error: str | None = None
@@ -97,6 +99,7 @@ class AnalysisJob:
         return {
             "job_id": self.job_id,
             "status": self.status,
+            "phase": self.phase,
             "done": self.done,
             "total": self.total,
             "error": self.error,
@@ -194,7 +197,8 @@ class JobStore:
 
     def start(self, intake_id: str, stored: StoredIntake, runner,
               user_role: str | None = None,
-              role_note: str | None = None) -> AnalysisJob:
+              role_note: str | None = None,
+              role_context: dict | None = None) -> AnalysisJob:
         """
         One job per intake and role (a repeated request returns the same
         job). `runner(job, stored)` is the coroutine that does the work.
@@ -208,7 +212,8 @@ class JobStore:
         if active >= self.max_active:
             raise JobBusy()
         job = AnalysisJob(job_id=uuid.uuid4().hex, intake_id=intake_id,
-                          user_role=user_role, role_note=role_note)
+                          user_role=user_role, role_note=role_note,
+                          role_context=role_context)
         self._jobs[job.job_id] = job
         job.task = asyncio.create_task(self._run(job, stored, runner))
         return job
@@ -232,9 +237,12 @@ class JobStore:
 
 
 async def run_agent2(job: AnalysisJob, stored: StoredIntake, *, limiter=None,
-                     repository=None, chat=None) -> None:
-    """Agent 2 input (existing contract) -> analysis, with progress."""
-    from app.agents import legal_analysis
+                     repository=None, chat=None, verifier_chat=None) -> None:
+    """
+    Agent 2 input (existing contract) -> analysis -> Agent 3 independent
+    check, in one background job, with progress for both phases.
+    """
+    from app.agents import legal_analysis, verifier
     from app.services.review_pipeline import prepare_legal_analysis_input
 
     job.status = "running"
@@ -250,12 +258,20 @@ async def run_agent2(job: AnalysisJob, stored: StoredIntake, *, limiter=None,
                                     if m.kind != "user_role"],
         })
     if job.role_note:
-        data = data.model_copy(update={"user_role_note": job.role_note})
+        data = data.model_copy(update={"user_role_note": job.role_note,
+                                       "user_role_context": job.role_context})
     job.analysis_input = data
     job.total = len(data.clauses)
 
     def progress(done, total):
         job.done, job.total = done, total
 
-    job.result = await legal_analysis.analyse_agreement(
+    result = await legal_analysis.analyse_agreement(
         data, limiter=limiter, chat=chat, progress=progress)
+
+    if verifier.verifier_enabled():
+        job.phase, job.done, job.total = "verifying", 0, len(result.findings)
+        result = await verifier.verify_result(
+            result, data, repository=repository, limiter=limiter,
+            chat=verifier_chat, progress=progress)
+    job.result = result

@@ -28,8 +28,9 @@
                             return;
                         }
                         if (job.total && text) {
-                            text.textContent = "Analysing: " + job.done + " of " +
-                                job.total + " clauses done…";
+                            text.textContent = (job.phase === "verifying"
+                                ? "Double-checking findings " + job.done + " of " + job.total + "…"
+                                : "Analysing clause " + job.done + " of " + job.total + "…");
                         }
                         if (job.total && bar) {
                             bar.style.width =

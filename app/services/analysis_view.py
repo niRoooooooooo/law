@@ -46,7 +46,33 @@ FLAG_META = {
 INSUFFICIENT_EVIDENCE_MESSAGE = (
     "Insufficient verified legal evidence to determine statutory compliance."
 )
-VERIFICATION_PENDING = "Pending — Agent 3 not implemented."
+VERIFICATION_PENDING = "Not double-checked (saved before the second check existed)."
+BADGES = {
+    "confirmed": ("✅", "Checked: citation supports this finding", "la-badge-verified"),
+    "adjusted": ("⚠️", "Adjusted after a second check", "la-badge-adjusted"),
+    "closer_look": ("🔎", "Second check suggests a closer look", "la-badge-pending"),
+    "rules_only": ("⚪", "Checked by rules only", "la-badge-basis"),
+    "not_checked": ("⏸", "Second check could not run", "la-badge-pending"),
+}
+FLAG_NAMES = {"red": "Red", "yellow": "Yellow", "green": "Green",
+              "not_analysed": "Not analysed"}
+
+
+def verification_badge(finding: Finding) -> dict:
+    """Badge, short reason and original flag for a finding's Agent 3 check."""
+    v = finding.verification
+    if v is None:
+        return {"icon": "⏸", "text": VERIFICATION_PENDING, "css": "la-badge-pending",
+                "notes": [], "originally": None, "status": None}
+    icon, text, css = BADGES[v.status]
+    if v.status == "confirmed" and not finding.legal_basis:
+        text = "Checked: confirmed by a second check"
+    originally = (FLAG_NAMES.get(v.original_risk_level)
+                  if v.original_risk_level and v.original_risk_level != finding.risk_level
+                  else None)
+    return {"icon": icon, "text": text, "css": css, "notes": v.notes,
+            "originally": originally, "status": v.status,
+            "reason": v.notes[0] if v.notes else (v.reason or "")}
 ANALYSIS_NOTICE = (
     "AI analysis based on legal sources pending legal review "
     "(unverified, some are unofficial translations). This is not legal "
@@ -245,6 +271,24 @@ def overall_verdict(result: AnalysisResult) -> dict:
             "disclaimer": VERDICT_DISCLAIMER}
 
 
+def affected_party(data: LegalAnalysisInput) -> str:
+    """'You — Fictional Ltd (First Party)': short name plus the agreement's
+    label; never Agent 1's full name-and-address block."""
+    from app.services.party_roles import short_name
+
+    context = data.user_role_context or {}
+    name, label = context.get("name"), context.get("label")
+    if name and label:
+        return f"You — {name} ({label})"
+    if label:
+        return f"You ({label})"
+    role = (data.user_role or "").strip()
+    if not role or role.lower() == "unknown":
+        return "Not provided"
+    role = role.replace(" (a party named in the agreement)", "")
+    return f"You — {short_name(role)}"
+
+
 def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> dict:
     evidence_by_id = {c.clause_id: c for c in data.evidence.clauses}
     all_items = {i.section_id: i for c in data.evidence.clauses
@@ -284,15 +328,15 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
                 "consequences": finding.future_consequence,
                 "uncertainties": " ".join(finding.limitations) or None,
             },
-            "affected_party": (data.user_role if data.user_role not in ("", "unknown")
-                               else "Not provided"),
+            "affected_party": affected_party(data),
             "legal_applicability": _applicability(finding),
             "evidence_status": EVIDENCE_STATUS_LABELS[finding.evidence_status],
             "confidence": finding.confidence,
             "recommendation": finding.recommendation,
             "suggested_amendment": finding.suggested_wording,
             "legal_evidence": _evidence_rows(finding, supplied, closest),
-            "verification_status": VERIFICATION_PENDING,
+            "verification_status": verification_badge(finding)["text"],
+            "verification": verification_badge(finding),
             "jurisdiction": _jurisdiction(data),
         })
 
@@ -307,7 +351,8 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
             "title": "Agreement analysis",
             "agreement_type": TYPE_LABELS.get(data.agreement_type, data.agreement_type),
             "jurisdiction": _jurisdiction(data),
-            "user_role": data.user_role if data.user_role != "unknown" else None,
+            "user_role": (affected_party(data)
+                          if data.user_role not in ("", "unknown") else None),
             "total_clauses": len(clause_findings),
             "analysed_clauses": len(clause_findings) - counts.not_analysed,
             "clauses_with_findings": counts.red + counts.yellow,
@@ -318,6 +363,8 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
                 + (f"; {extra} agreement-level finding(s)" if extra else "")),
         },
         "verdict": overall_verdict(result),
+        "verification_summary": result.verification_summary,
+        "verification_failed": result.verification_status == "failed",
         "overall_summary": result.overall_summary,
         "overall_limitations": result.limitations,
         "flag_types": flags,

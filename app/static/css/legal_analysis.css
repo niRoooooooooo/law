@@ -380,3 +380,7 @@
 .la-page .la-verdict-changes { background: #fff8e1; border-color: #e6c25a; color: #5c4600; }
 .la-page .la-verdict-fine { background: #e8f5ec; border-color: #7cc196; color: #14532d; }
 .la-page .la-verdict-disclaimer { opacity: .85; }
+
+/* Agent 3 (second check) */
+.la-page .la-badge-adjusted { background: #fff3cd; color: #664d03; border: 1px solid #e6c25a; }
+.la-page .la-verification-line { color: #664d03; }

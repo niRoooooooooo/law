@@ -17,6 +17,7 @@ supplied for that clause; anything else is removed.
 
 import asyncio
 import json
+import re
 import logging
 import os
 import time
@@ -37,7 +38,7 @@ from app.schemas.analysis import (
 from app.schemas.evidence import ClauseEvidence, EvidenceItem
 from app.schemas.review import LegalAnalysisInput
 from app.services import analysis_checks as checks
-from app.services.party_roles import short_name
+from app.services.party_roles import duty_on as party_duty_on, short_name
 from app.services.ai_limits import LimiterBusy
 from app.services.review_pipeline import citation_text
 
@@ -59,6 +60,7 @@ SLOT_WAIT_SECONDS = 900.0
 
 PENDING_REVIEW_NOTE = "Based on sources pending legal review (not verified law)."
 NOT_ANALYSED_REASON = "This clause could not be analysed automatically"
+DUTY_NOTE = "The duty in this clause is on the other side."
 DOWNGRADE_NOTE = (
     "Downgraded from red to yellow: judged from the contract wording only, "
     "with low confidence."
@@ -264,10 +266,11 @@ def _agreement_payload(data: LegalAnalysisInput) -> dict:
     }
 
 
-def _clause_payload(clause_id, title, text, evidence) -> dict:
+def _clause_payload(clause_id, title, text, evidence, duty="unclear") -> dict:
     return {
         "clause_id": clause_id,
         "title": title,
+        "duty_on": duty,
         "text": text[:MAX_CLAUSE_CHARS],
         "evidence": [_evidence_payload(i) for i in evidence[:MAX_EVIDENCE_PER_CLAUSE]],
     }
@@ -374,7 +377,7 @@ def clean_texts(reply, clause_text: str, numbers: set[str], titles: list[str]):
 
 def validate_finding(reply: ModelFinding, clause_id: str, title: str,
                      text: str, evidence: list[EvidenceItem],
-                     extra_terms=()) -> Finding:
+                     extra_terms=(), duty_on: str = "unclear") -> Finding:
     """Apply every rule the model is not trusted with."""
     basis, cited, dropped, limitations = _gate_citations(
         reply, title, text, evidence, extra_terms)
@@ -427,6 +430,12 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
     if level == "red" and basis_type == "contract_wording_only" and confidence == "low":
         level = "yellow"
         limitations.append(DOWNGRADE_NOTE)
+
+    # A duty on the other side is not, by itself, a red for the user
+    # (never changed when duty_on is "unclear", "you" or "both")
+    if level == "red" and duty_on == "other side" and not basis:
+        level = "yellow"
+        limitations.append(DUTY_NOTE)
 
     if basis:
         limitations.append(PENDING_REVIEW_NOTE)
@@ -529,6 +538,9 @@ async def analyse_agreement(
     calls = 0
     by_id: dict[str, Finding] = {}
 
+    # Who must act in each clause (from the agreement's party labels)
+    duties = {row[0]: party_duty_on(row[2], data.user_role_context) for row in rows}
+
     # Formal clauses are decided by code (no model call)
     model_rows = []
     for row in rows:
@@ -549,7 +561,7 @@ async def analyse_agreement(
             {"role": "system", "content": system_prompt()},
             {"role": "user", "content": json.dumps({
                 "agreement": agreement,
-                "clauses": [_clause_payload(*row[:4]) for row in batch],
+                "clauses": [_clause_payload(*row[:4], duties[row[0]]) for row in batch],
             }, ensure_ascii=False)},
         ]
         schema = reply_schema(ids)
@@ -587,7 +599,8 @@ async def analyse_agreement(
                     clause_id, title, text, failure or "no result returned")
             else:
                 by_id[clause_id] = validate_finding(
-                    reply, clause_id, title, text, evidence, extra)
+                    reply, clause_id, title, text, evidence, extra,
+                    duty_on=duties[clause_id])
 
         if progress:
             progress(len(by_id), len(rows))
@@ -704,6 +717,23 @@ _SUMMARY_SCHEMA = {
 }
 
 
+_CONNECTOR = re.compile(
+    r"^(?:(There (?:are|is)) also|Also|Additionally|However|Moreover|In addition)\b,?\s*",
+    re.IGNORECASE)
+
+
+def drop_leading_connector(summary: str) -> str:
+    """After a sentence was removed, the new first sentence must not start
+    with a connector ("There are also …" -> "There are …")."""
+    match = _CONNECTOR.match(summary or "")
+    if not match:
+        return summary
+    rest = summary[match.end():]
+    if match.group(1):
+        return f"{match.group(1)} {rest}"
+    return rest[:1].upper() + rest[1:]
+
+
 async def _summary(data, findings, counts, *, limiter, chat, model):
     fallback = template_summary(counts, len(findings))
     analysed = [f for f in findings if f.risk_level != "not_analysed"]
@@ -735,6 +765,7 @@ async def _summary(data, findings, counts, *, limiter, chat, model):
         if removed:
             logger.info("Agent 2 legal-claim filter: %d sentence(s) removed "
                         "from the summary.", removed)
+            summary = drop_leading_connector(summary)
         if 40 <= len(summary) <= 800:
             return summary, "model", 1
     except Exception as error:

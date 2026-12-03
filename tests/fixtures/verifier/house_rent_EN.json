@@ -1,0 +1,1554 @@
+{
+ "source": "Real Agent 2 result (qwen3.5:9b) saved during development; fictional or redacted agreement text.",
+ "result": {
+  "overall_summary": "Please note that these findings are based on the provided text and sources are pending final legal review.",
+  "risk_counts": {
+   "red": 1,
+   "yellow": 4,
+   "green": 5,
+   "not_analysed": 0
+  },
+  "findings": [
+   {
+    "clause_id": "clause-1",
+    "clause_title": "Premises",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-1"
+    ],
+    "risk_level": "green",
+    "original_clause": "The rented premises is Apartment 3B, a fictional two-bedroom apartment in Dhaka, Bangladesh. The premises will be used only for residential purposes.",
+    "headline": "Premises use and location defined",
+    "trigger_quote": "The rented premises is Apartment 3B, a fictional two-bedroom apartment in Dhaka, Bangladesh. The premises will be used only for residential purposes",
+    "problem": "",
+    "risk_reason": "This clause clearly defines the property and its permitted use without limiting your rights or creating unfair obligations.",
+    "example": "",
+    "future_consequence": "You know exactly where you are renting and for what purpose.",
+    "recommendation": "No change needed.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-2",
+    "clause_title": "Agreement Period",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-2"
+    ],
+    "risk_level": "green",
+    "original_clause": "The tenancy begins on 1 December 2026 and ends on 30 November 2027. The total term is 12 months.",
+    "headline": "Fixed 12-month tenancy term",
+    "trigger_quote": "The tenancy begins on 1 December 2026 and ends on 30 November 2027",
+    "problem": "",
+    "risk_reason": "The start date, end date, and total duration are clearly defined for you as the Tenant.",
+    "example": "",
+    "future_consequence": "You know exactly when your tenancy starts and ends without ambiguity.",
+    "recommendation": "No change needed.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-3",
+    "clause_title": "Monthly Rent",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-3"
+    ],
+    "risk_level": "green",
+    "original_clause": "The Tenant shall pay monthly rent of BDT 15,000 by the 5th day of each month through bank transfer. The Landlord will provide payment confirmation.",
+    "headline": "Rent payment date and confirmation promise",
+    "trigger_quote": "The Tenant shall pay monthly rent of BDT 15,000 by the 5th day of each month through bank transfer. The Landlord will provide payment confirmation",
+    "problem": "",
+    "risk_reason": "The clause sets a clear date (5th) and method (bank transfer), and promises confirmation, which protects you by ensuring you have proof of payment.",
+    "example": "",
+    "future_consequence": "You will pay on time and receive confirmation.",
+    "recommendation": "No change needed.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-4",
+    "clause_title": "Security Deposit",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-4"
+    ],
+    "risk_level": "red",
+    "original_clause": "The Tenant shall pay a security deposit of BDT 30,000 before moving in. This agreement does not specify when the deposit must be returned.",
+    "headline": "Deposit amount may exceed legal limit",
+    "trigger_quote": "The Tenant shall pay a security deposit of BDT 30,000 before moving in. This agreement does not specify when the deposit must be returned",
+    "problem": "",
+    "risk_reason": "Section 10 of the Premises Rent Control Act, 1991 prohibits demanding a security deposit in addition to rent unless approved by the Controller, and limits advance rent to one month's value.",
+    "example": "Ms. Nila pays BDT 30,000 as a deposit. If her monthly rent is BDT 5,000, this exceeds the legal limit of one month's advance rent without Controller approval.",
+    "future_consequence": "",
+    "recommendation": "Change the clause to: 'The Tenant will pay no more than one month's rent as advance rent, and no security deposit unless approved by the Controller.'",
+    "suggested_wording": "The Tenant shall pay an advance rent not exceeding one month's rent. No security deposit or premium shall be demanded without the prior approval of the Controller under Section 10 of the Premises Rent Control Act, 1991.",
+    "legal_basis": [
+     {
+      "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s4",
+      "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+      "section_number": "10",
+      "how_it_applies": "Section 10 bars demanding a security deposit or more than one month's advance rent without the Controller's approval."
+     }
+    ],
+    "basis_type": "legal_evidence",
+    "evidence_status": "pending_review",
+    "confidence": "medium",
+    "limitations": [
+     "A statement about what the law says was removed because no supplied legal section was cited for it.",
+     "Based on sources pending legal review (not verified law)."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-5",
+    "clause_title": "Utilities",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-5"
+    ],
+    "risk_level": "yellow",
+    "original_clause": "The Tenant is responsible for electricity and internet charges. Water and building service charges are not specified in this agreement.",
+    "headline": "Utilities: Water charges unclear",
+    "trigger_quote": "Water and building service charges are not specified in this agreement",
+    "problem": "The clause explicitly states that water and building service charges are not specified, leaving you liable for an undefined amount or potentially facing disputes later.",
+    "risk_reason": "You are responsible for electricity and internet, but the silence on water and building services creates uncertainty about who pays and how much.",
+    "example": "You move into a flat in Dhaka. The landlord asks you to pay ৳500 for water because 'it is not specified' that he covers it, even though neighbors only pay ৳200.",
+    "future_consequence": "You might end up paying for utilities the landlord should cover or agreeing to an unfair rate without prior notice.",
+    "recommendation": "Ask to add: 'Water and building service charges will be shared equally or paid by the Landlord as per local custom.'",
+    "suggested_wording": "The Tenant is responsible for electricity and internet charges. Water and building service charges shall be borne by the Landlord unless otherwise agreed in writing.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-6",
+    "clause_title": "Repairs and Maintenance",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-6"
+    ],
+    "risk_level": "yellow",
+    "original_clause": "The Tenant must keep the apartment clean. The Landlord is responsible for major structural repairs. Responsibility for minor plumbing repairs is not specified.",
+    "headline": "Minor repairs responsibility is unclear",
+    "trigger_quote": "Responsibility for minor plumbing repairs is not specified",
+    "problem": "The clause leaves who pays for minor plumbing repairs undefined, which could lead to disputes over costs you should cover.",
+    "risk_reason": "Without a clear definition of 'minor' repairs, the Landlord might claim you must pay for essential plumbing fixes that are actually their duty under general tenancy norms.",
+    "example": "A pipe bursts in your bathroom. The Landlord says it is a 'minor repair' and asks you to pay ৳500 for the plumber, even though such leaks are often considered necessary maintenance.",
+    "future_consequence": "You might end up paying for repairs that should be covered by the Landlord or causing delays while arguing about who pays.",
+    "recommendation": "Add a line stating: 'The Landlord is responsible for all plumbing repairs, whether minor or major.'",
+    "suggested_wording": "The Tenant must keep the apartment clean. The Landlord is responsible for all structural and plumbing repairs, whether minor or major.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-7",
+    "clause_title": "Early Termination",
+    "kind": "clause",
+    "clause_ids": [
+     "clause-7"
+    ],
+    "risk_level": "green",
+    "original_clause": "Either party may end this agreement by giving 30 days written notice to the other party.",
+    "headline": "Both sides get 30 days to leave",
+    "trigger_quote": "Either party may end this agreement by giving 30 days written notice to the other party",
+    "problem": "",
+    "risk_reason": "This clause gives you and the landlord equal rights to end the tenancy with a clear 30-day period, which is fair and standard for a rental agreement in Bangladesh.",
+    "example": "",
+    "future_consequence": "You will have at least 30 days' warning before needing to move out or if you need to leave.",
+    "recommendation": "No change needed.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "The available legal repository does not contain sufficient evidence to determine whether this clause complies with applicable Bangladesh law."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "clause-8",
+    "clause_title": "Signatures and Witnesses",
+    "kind": "clause",
+    "clause_ids": [],
+    "risk_level": "green",
+    "original_clause": "The agreement is to be signed by the Landlord and Tenant. Witness names and signatures have not been included in this sample.",
+    "headline": "Signatures and witnesses",
+    "trigger_quote": null,
+    "problem": "",
+    "risk_reason": "Standard formal clause (signatures, witnesses, party details, date, place, language or copies); no legal risk assessed.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Check that names, dates and signatures are complete and correct before signing.",
+    "suggested_wording": null,
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "high",
+    "limitations": [
+     "Formal clause: checked by a fixed rule, not by the AI model."
+    ],
+    "dropped_citations": [],
+    "closest_reference": null,
+    "assessed_by": "rule"
+   },
+   {
+    "clause_id": "missing-1",
+    "clause_title": "Missing: rent increase",
+    "kind": "missing",
+    "clause_ids": [],
+    "risk_level": "yellow",
+    "original_clause": "",
+    "headline": "Missing: rent increase",
+    "trigger_quote": null,
+    "problem": "The agreement does not cover rent increase.",
+    "risk_reason": "Without a rule on rent increases, the landlord could raise your rent at any time without warning or reason, making your budgeting impossible.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Ask to add a clause on rent increase. A sample clause is shown below.",
+    "suggested_wording": "The monthly rent shall not be increased during the tenancy period. Any change to the rent amount must be agreed upon in writing by both parties at least 60 days before the proposed effective date.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check of important clauses for this type of agreement."
+    ],
+    "dropped_citations": [],
+    "closest_reference": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s8",
+    "assessed_by": "model"
+   },
+   {
+    "clause_id": "missing-2",
+    "clause_title": "Missing: security deposit and its return",
+    "kind": "missing",
+    "clause_ids": [],
+    "risk_level": "yellow",
+    "original_clause": "",
+    "headline": "Missing: security deposit and its return",
+    "trigger_quote": null,
+    "problem": "The agreement does not cover security deposit and its return.",
+    "risk_reason": "The agreement does not say when you will get your deposit back.",
+    "example": "",
+    "future_consequence": "",
+    "recommendation": "Ask to add a clause on security deposit and its return. A sample clause is shown below.",
+    "suggested_wording": "The Landlord shall return the security deposit within 15 days of the Tenant vacating the premises and handing over the keys, less any deductions for damages caused by the Tenant beyond normal wear and tear.",
+    "legal_basis": [],
+    "basis_type": "contract_wording_only",
+    "evidence_status": "unavailable",
+    "confidence": "medium",
+    "limitations": [
+     "Found by the agreement-level check of important clauses for this type of agreement.",
+     "A statement about what the law says was removed because no supplied legal section was cited for it."
+    ],
+    "dropped_citations": [],
+    "closest_reference": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s4",
+    "assessed_by": "model"
+   }
+  ],
+  "limitations": [
+   "Findings are based on legal sources pending legal review; they are not verified law and this is not legal advice.",
+   "Evidence items are keyword search results, not legal conclusions.",
+   "Category eligibility does not mean a retrieved law applies.",
+   "No retrieved evidence does not mean a clause is lawful.",
+   "Unverified and unofficially translated sources are not authoritative legal text.",
+   "Which party do you represent in this agreement?",
+   "Security Deposit: The agreement says: \"This agreement does not specify when the deposit must be returned.\" What was agreed on this point?",
+   "Utilities: The agreement says: \"Water and building service charges are not specified in this agreement.\" What was agreed on this point?",
+   "Repairs and Maintenance: The agreement says: \"Responsibility for minor plumbing repairs is not specified.\" What was agreed on this point?",
+   "Signatures and Witnesses: The agreement says: \"Witness names and signatures have not been included in this sample.\" What was agreed on this point?",
+   "'utilities' was reported missing but the agreement mentions it; that finding was dropped.",
+   "'repairs' was reported missing but the agreement mentions it; that finding was dropped.",
+   "No law section was cited for: utilities, repairs. Uploading fuller legal sources in the admin portal may improve these findings."
+  ],
+  "model": "qwen3.5:9b",
+  "elapsed_seconds": 488.6,
+  "evidence_mode": "pending_review",
+  "model_calls": 9,
+  "user_role": "Tenant",
+  "coverage_gaps": [
+   "utilities",
+   "repairs"
+  ],
+  "agreement_check": "done",
+  "agreement_check_seconds": 89.5,
+  "summary_source": "model"
+ },
+ "input": {
+  "interface_version": "agent2-input-1",
+  "agreement_text": "",
+  "agreement_type": "house_rent",
+  "agreement_language": "en",
+  "user_role": "Tenant",
+  "user_role_note": "You are reviewing for Ms. Nila Rahman, called 'Tenant' in this agreement. The other side is Mr. Arif Hasan, called 'Landlord'. A clause that limits YOUR duties or protects YOU is GREEN for you.",
+  "parties": [
+   "Mr. Arif Hasan",
+   "Ms. Nila Rahman"
+  ],
+  "clauses": [
+   {
+    "title": "Premises",
+    "exact_text": "The rented premises is Apartment 3B, a fictional two-bedroom apartment in Dhaka, Bangladesh. The premises will be used only for residential purposes."
+   },
+   {
+    "title": "Agreement Period",
+    "exact_text": "The tenancy begins on 1 December 2026 and ends on 30 November 2027. The total term is 12 months."
+   },
+   {
+    "title": "Monthly Rent",
+    "exact_text": "The Tenant shall pay monthly rent of BDT 15,000 by the 5th day of each month through bank transfer. The Landlord will provide payment confirmation."
+   },
+   {
+    "title": "Security Deposit",
+    "exact_text": "The Tenant shall pay a security deposit of BDT 30,000 before moving in. This agreement does not specify when the deposit must be returned."
+   },
+   {
+    "title": "Utilities",
+    "exact_text": "The Tenant is responsible for electricity and internet charges. Water and building service charges are not specified in this agreement."
+   },
+   {
+    "title": "Repairs and Maintenance",
+    "exact_text": "The Tenant must keep the apartment clean. The Landlord is responsible for major structural repairs. Responsibility for minor plumbing repairs is not specified."
+   },
+   {
+    "title": "Early Termination",
+    "exact_text": "Either party may end this agreement by giving 30 days written notice to the other party."
+   },
+   {
+    "title": "Signatures and Witnesses",
+    "exact_text": "The agreement is to be signed by the Landlord and Tenant. Witness names and signatures have not been included in this sample."
+   }
+  ],
+  "clarifications": [
+   {
+    "question": "Which party do you represent in this agreement?",
+    "answer": null
+   },
+   {
+    "question": "Security Deposit: The agreement says: \"This agreement does not specify when the deposit must be returned.\" What was agreed on this point?",
+    "answer": null
+   },
+   {
+    "question": "Utilities: The agreement says: \"Water and building service charges are not specified in this agreement.\" What was agreed on this point?",
+    "answer": null
+   },
+   {
+    "question": "Repairs and Maintenance: The agreement says: \"Responsibility for minor plumbing repairs is not specified.\" What was agreed on this point?",
+    "answer": null
+   },
+   {
+    "question": "Signatures and Witnesses: The agreement says: \"Witness names and signatures have not been included in this sample.\" What was agreed on this point?",
+    "answer": null
+   }
+  ],
+  "evidence": {
+   "mode": "pending_review",
+   "agreement_type": "house_rent",
+   "jurisdiction": "BD",
+   "jurisdiction_status": "established",
+   "jurisdiction_basis": "agreement text names 'bangladesh'",
+   "eligible_source_count": 4,
+   "excluded_by_mode_count": 0,
+   "clauses": [
+    {
+     "clause_id": "clause-1",
+     "clause_title": "Premises",
+     "clause_exact_text": "The rented premises is Apartment 3B, a fictional two-bedroom apartment in Dhaka, Bangladesh. The premises will be used only for residential purposes.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Premises",
+      "rent premis apart 3b fictional two bedroom dhaka bangladesh used residential purpos",
+      "property address"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s10",
+       "section_index": 10,
+       "section_heading": "Section 18. Protection against eviction where permissible rent is paid — subsections (1) and (2) only",
+       "excerpt": "(1) Notwithstanding anything contained in the Transfer of Property Act, 1882 (IV of 1882), or the Contract\nAct, 1872 (IX of 1872), so long as the tenant pays the full amount of rent permissible under this Act and\nobserves the conditions of the tenancy, no order or decree for recovery of possession of the premises in\nfavour of the landlord shall be made:\nProvided that nothing in this subsection shall apply where—\n(a) the tenant commits an act",
+       "excerpt_is_full_section": false,
+       "page_start": 2,
+       "page_end": 3,
+       "relevance_score": 18.69,
+       "matched_terms": [
+        "premis",
+        "property",
+        "purpos",
+        "rent"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "18",
+       "section_title": "Protection against eviction where permissible rent is paid — subsections (1) and (2) only",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s8",
+       "section_index": 8,
+       "section_heading": "Section 15. Power and duty of Controller to determine standard rent",
+       "excerpt": "Source PDF page(s): 5–6\nOn an application by the landlord or the tenant, the Controller shall determine the standard rent of any\npremises in such manner that its annual amount shall be equal to fifteen per cent of the market value of the\npremises determined in accordance with the rules:\nProvided that where the standard rent of any premises has been determined under the Premises Rent\nControl Ordinance, 1986 (XXII of 1986), the rent so determined",
+       "excerpt_is_full_section": false,
+       "page_start": 2,
+       "page_end": 2,
+       "relevance_score": 17.15,
+       "matched_terms": [
+        "premis",
+        "rent"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "15",
+       "section_title": "Power and duty of Controller to determine standard rent",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s11",
+       "section_index": 11,
+       "section_heading": "Section 20. Protection against the use of receipt or withdrawal of deposited rent as evidence of admission",
+       "excerpt": "Source PDF page(s): 11\nWhere the landlord receives rent remitted by postal money order under section 18(5) or 19(1), or withdraws\nrent deposited under section 19, the receipt or withdrawal shall not of itself be used in evidence against the\nlandlord as an admission that the rent stated in the money order or application for deposit is the standard\nrent, or that the tenant has a right to continue in possession of the premises.",
+       "excerpt_is_full_section": true,
+       "page_start": 3,
+       "page_end": 3,
+       "relevance_score": 16.98,
+       "matched_terms": [
+        "premis",
+        "rent",
+        "used"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "20",
+       "section_title": "Protection against the use of receipt or withdrawal of deposited rent as evidence of admission",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-2",
+     "clause_title": "Agreement Period",
+     "clause_exact_text": "The tenancy begins on 1 December 2026 and ends on 30 November 2027. The total term is 12 months.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Agreement Period",
+      "tenancy begin december end november total term month"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s57",
+       "section_index": 57,
+       "section_heading": "55.  Limitation.-(1) Subject to the provisions of this Act, the Limitation Act, shall apply to",
+       "excerpt": "(3)  Where an arbitration agreement to submit future disputes to arbitration provided\nthat any claim to which the agreement applies shall be barred unless some step to\ncommence arbitral proceedings is taken within a time fixed by the agreement, the\ncourt may, on such terms, f any, as the interest of justice, may require, extend the\ntime for such period as it thinks proper.",
+       "excerpt_is_full_section": false,
+       "page_start": 24,
+       "page_end": 24,
+       "relevance_score": 11.62,
+       "matched_terms": [
+        "period",
+        "term"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "55",
+       "section_title": "Limitation",
+       "chapter": "CHAPTER X — Miscellaneous",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [
+       "12 months",
+       "1 December 2026",
+       "30 November 2027"
+      ],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-3",
+     "clause_title": "Monthly Rent",
+     "clause_exact_text": "The Tenant shall pay monthly rent of BDT 15,000 by the 5th day of each month through bank transfer. The Landlord will provide payment confirmation.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Monthly Rent",
+      "tenant pay monthly rent bdt 5th day month bank transfer landlord provid confirm",
+      "pay due receipt"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s10",
+       "section_index": 10,
+       "section_heading": "Section 18. Protection against eviction where permissible rent is paid — subsections (1) and (2) only",
+       "excerpt": "(1) Notwithstanding anything contained in the Transfer of Property Act, 1882 (IV of 1882), or the Contract\nAct, 1872 (IX of 1872), so long as the tenant pays the full amount of rent permissible under this Act and\nobserves the conditions of the tenancy, no order or decree for recovery of possession of the premises in\nfavour of the landlord shall be made:\nProvided that nothing in this subsection shall apply where—\n(a) the tenant commits an act",
+       "excerpt_is_full_section": false,
+       "page_start": 2,
+       "page_end": 3,
+       "relevance_score": 27.7,
+       "matched_terms": [
+        "landlord",
+        "pay",
+        "provid",
+        "rent",
+        "tenant",
+        "transfer"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "18",
+       "section_title": "Protection against eviction where permissible rent is paid — subsections (1) and (2) only",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s7",
+       "section_index": 7,
+       "section_heading": "Section 13. Issue of receipt for rent",
+       "excerpt": "(1) Where rent is paid by the tenant, the landlord shall immediately give the tenant a signed receipt for the\nrent in the form prescribed by the rules.\n(2) The landlord shall preserve a counterfoil of the rent receipt.",
+       "excerpt_is_full_section": false,
+       "page_start": 2,
+       "page_end": 2,
+       "relevance_score": 27.68,
+       "matched_terms": [
+        "landlord",
+        "receipt",
+        "rent",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "13",
+       "section_title": "Issue of receipt for rent",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s13",
+       "section_index": 13,
+       "section_heading": "Section 27. Penalty for failure to issue rent receipt",
+       "excerpt": "Source PDF page(s): 15\nIf a landlord who is required to give a written receipt to the tenant for rent under section 13 refuses or fails\nto give such receipt, the landlord shall, on the complaint of the affected tenant, be liable to a fine amounting\nto twice the sum received.",
+       "excerpt_is_full_section": true,
+       "page_start": 3,
+       "page_end": 4,
+       "relevance_score": 25.61,
+       "matched_terms": [
+        "landlord",
+        "receipt",
+        "rent",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "27",
+       "section_title": "Penalty for failure to issue rent receipt",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [
+       "BDT 15,000"
+      ],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-4",
+     "clause_title": "Security Deposit",
+     "clause_exact_text": "The Tenant shall pay a security deposit of BDT 30,000 before moving in. This agreement does not specify when the deposit must be returned.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Security Deposit",
+      "tenant pay security deposit bdt mov specify return",
+      "refund return deduct"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s51",
+       "section_index": 51,
+       "section_heading": "49.  Deposit of costs etc._ (1) The Arbitral tribunal may fix the amount of the deposit as an",
+       "excerpt": "(2)  The deposit referred to in sub-section (1) shall be payable in equal shares by the\nparties;\nProvided that where one party fails to pay his share of the deposit, the other party may\npay that share;\nProvided further that where the other party also does not pay the aforesaid share in\nrespect of the claim or the counter claim, the arbitral tribunal may terminate the arbitral\nproceedings in respect of such claim or counter claim or refuse to",
+       "excerpt_is_full_section": false,
+       "page_start": 22,
+       "page_end": 22,
+       "relevance_score": 18.29,
+       "matched_terms": [
+        "deposit",
+        "pay",
+        "return"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "49",
+       "section_title": "Deposit of costs etc",
+       "chapter": "CHAPTER X — Miscellaneous",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s4",
+       "section_index": 4,
+       "section_heading": "Section 10. Prohibition on demand of premium and similar payments",
+       "excerpt": "No person shall, in consideration of the grant, renewal or extension of a tenancy of any premises—\n(a) demand or receive any premium, salami, security deposit or similar sum in addition to the rent, or give\nany assurance that such a sum will be demanded or received; or\n(b) without the prior approval of the Controller, demand or receive more than one month's rent by way of\nadvance rent.",
+       "excerpt_is_full_section": false,
+       "page_start": 1,
+       "page_end": 1,
+       "relevance_score": 17.13,
+       "matched_terms": [
+        "deposit",
+        "pay",
+        "security"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "10",
+       "section_title": "Prohibition on demand of premium and similar payments",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s11",
+       "section_index": 11,
+       "section_heading": "Section 20. Protection against the use of receipt or withdrawal of deposited rent as evidence of admission",
+       "excerpt": "Source PDF page(s): 11\nWhere the landlord receives rent remitted by postal money order under section 18(5) or 19(1), or withdraws\nrent deposited under section 19, the receipt or withdrawal shall not of itself be used in evidence against the\nlandlord as an admission that the rent stated in the money order or application for deposit is the standard\nrent, or that the tenant has a right to continue in possession of the premises.",
+       "excerpt_is_full_section": true,
+       "page_start": 3,
+       "page_end": 3,
+       "relevance_score": 16.66,
+       "matched_terms": [
+        "deposit",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "20",
+       "section_title": "Protection against the use of receipt or withdrawal of deposited rent as evidence of admission",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [
+       "BDT 30,000"
+      ],
+      "has_negation": true,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-5",
+     "clause_title": "Utilities",
+     "clause_exact_text": "The Tenant is responsible for electricity and internet charges. Water and building service charges are not specified in this agreement.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Utilities",
+      "tenant responsibl electricity internet charg water build servic specify",
+      "electricity water gas charg bill"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "abaee63e-ab3e-420f-9a8e-97323481e76f",
+       "source_title": "Contract Act, 1872",
+       "version": 2,
+       "section_id": "abaee63e-ab3e-420f-9a8e-97323481e76f:v2:s85",
+       "section_index": 85,
+       "section_heading": "128.  The liability of the surety is co-extensive with that of",
+       "excerpt": "A guarantees to B the payment of a bill of exchange by C, the\nacceptor. The bill is dishonoured by C. A is liable not only for the\namount of the bill but also for any interest and charges which may\nhave become due on it.",
+       "excerpt_is_full_section": false,
+       "page_start": 54,
+       "page_end": 54,
+       "relevance_score": 10.56,
+       "matched_terms": [
+        "bill",
+        "charg"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "128",
+       "section_title": "Surety's liability",
+       "chapter": "CHAPTER VIII — OF INDEMNITY AND GUARANTEE",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:46.867797Z",
+       "agreement_categories": [
+        "house_rent",
+        "employment",
+        "service"
+       ],
+       "act_number": null,
+       "act_year": 1872,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "abaee63e-ab3e-420f-9a8e-97323481e76f",
+       "source_title": "Contract Act, 1872",
+       "version": 2,
+       "section_id": "abaee63e-ab3e-420f-9a8e-97323481e76f:v2:s91",
+       "section_index": 91,
+       "section_heading": "134.  The surety is discharged by any contract between the",
+       "excerpt": "B diverts a stream of water which is necessary for\nirrigation of A's land and thereby prevents him from raising the indigo.",
+       "excerpt_is_full_section": false,
+       "page_start": 57,
+       "page_end": 57,
+       "relevance_score": 7.58,
+       "matched_terms": [
+        "build",
+        "water"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "134",
+       "section_title": "Discharge of surety by release or discharge of principal debtor",
+       "chapter": "CHAPTER VIII — OF INDEMNITY AND GUARANTEE",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:46.867797Z",
+       "agreement_categories": [
+        "house_rent",
+        "employment",
+        "service"
+       ],
+       "act_number": null,
+       "act_year": 1872,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [],
+      "has_negation": true,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-6",
+     "clause_title": "Repairs and Maintenance",
+     "clause_exact_text": "The Tenant must keep the apartment clean. The Landlord is responsible for major structural repairs. Responsibility for minor plumbing repairs is not specified.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Repairs and Maintenance",
+      "tenant keep apart clean landlord responsibl major structural repair responsibility minor plumb specify",
+      "habitability damag defect"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s2",
+       "section_index": 2,
+       "section_heading": "Section 8. Increase of rent for improvements and supply of furniture by the landlord",
+       "excerpt": "Where, after letting premises, the landlord incurs expenditure in making any addition, improvement or\nalteration, other than necessary repairs, or supplies any additional furniture to the premises for the tenant's\nuse, the landlord shall be entitled to determine the additional rent by mutual agreement with the tenant or,\nin the absence of agreement, through the Controller; and shall be entitled to recover that additional rent.",
+       "excerpt_is_full_section": false,
+       "page_start": 1,
+       "page_end": 1,
+       "relevance_score": 19.58,
+       "matched_terms": [
+        "landlord",
+        "repair",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "8",
+       "section_title": "Increase of rent for improvements and supply of furniture by the landlord",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f",
+       "source_title": "Premises Rent Control Act, 1991 (Selected Unofficial Translation)",
+       "version": 2,
+       "section_id": "6ed7b53a-93fd-4b44-b1cb-f7bbd062fd0f:v2:s12",
+       "section_index": 12,
+       "section_heading": "Section 24. Penalty for interference with amenities",
+       "excerpt": "Source PDF page(s): 14\nExcept where a court has made an order or decree for recovery of possession of premises under section\n18(1), if the landlord, with intent to compel the tenant to vacate the premises, fails to carry out repairs or\nnecessary work, or wilfully interferes with the use of facilities enjoyed by the tenant, or cuts off a supply or\nservice connected with the premises, the landlord shall, on the complaint of the affected tenant, be",
+       "excerpt_is_full_section": false,
+       "page_start": 3,
+       "page_end": 3,
+       "relevance_score": 17.61,
+       "matched_terms": [
+        "landlord",
+        "repair",
+        "tenant"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+       "section_number": "24",
+       "section_title": "Penalty for interference with amenities",
+       "chapter": null,
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unofficial_translation",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.175428Z",
+       "agreement_categories": [
+        "house_rent"
+       ],
+       "act_number": "Act No. 3 of 1991",
+       "act_year": 1991,
+       "document_language": "en",
+       "coverage": "selected_provisions",
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [],
+      "has_negation": true,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-7",
+     "clause_title": "Early Termination",
+     "clause_exact_text": "Either party may end this agreement by giving 30 days written notice to the other party.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Early Termination",
+      "party end giv day written notic",
+      "notic vac evict"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s17",
+       "section_index": 17,
+       "section_heading": "15.  Termination of arbitrator’s mandate.-(1) The mandate of an arbitrator shall terminate.-",
+       "excerpt": "(a)  he withdraws himself from office:\n(b)  he dies;\n(c)  all the parties agree on the termination of his mandate; or\n(d)  he is unable to perform his functions of his office or for other reasons\nfails to act without undue delay and withdraws from his office or the\nparties agree on the termination of his mandate.",
+       "excerpt_is_full_section": false,
+       "page_start": 8,
+       "page_end": 9,
+       "relevance_score": 13.16,
+       "matched_terms": [
+        "party",
+        "termin"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "15",
+       "section_title": "Termination of arbitrator’s mandate",
+       "chapter": "CHAPTER III — Arbitration Agreement",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s18",
+       "section_index": 18,
+       "section_heading": "16.  Substitution of an arbitrator whose mandate has been terminated.- (1) Where the mandate",
+       "excerpt": "(2) In the absence of any agreement between the parties –\n(a)  the substitute arbitrator shall, at the discretion of the arbitral tribunal continue the\nhearings from the stage at which the mandate of the arbitrator has been\nterminated.\n(b)  Any order or decision of the arbitral tribunal shall not be Invalid before the\ntermination of the mandate of an arbitrator due to such termination.",
+       "excerpt_is_full_section": false,
+       "page_start": 9,
+       "page_end": 9,
+       "relevance_score": 12.89,
+       "matched_terms": [
+        "party",
+        "termin"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "16",
+       "section_title": "Substitution of an arbitrator whose mandate has been terminated",
+       "chapter": "CHAPTER III — Arbitration Agreement",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s6",
+       "section_index": 6,
+       "section_heading": "5.  Receipt of written communications.-(1) Unless otherwise agreed by the parties-",
+       "excerpt": "(a)  any written communication, notice or summons is deemed to have been received\nf it Is delivered to the addressee personally or at his place of business, habitual\nresidence or mailing address, and\n(b)  if none of the places referred to in clause (a) can be found after making a\nreasonable inquiry, a written communication is deemed to have been received f it\nis sent to the addressee’s last known place of business, habitual residence or\nmailing",
+       "excerpt_is_full_section": false,
+       "page_start": 3,
+       "page_end": 3,
+       "relevance_score": 12.83,
+       "matched_terms": [
+        "day",
+        "notic",
+        "party",
+        "written"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "5",
+       "section_title": "Receipt of written communications",
+       "chapter": "CHAPTER II — General Provisions",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [
+       "30 days"
+      ],
+      "has_negation": false,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    },
+    {
+     "clause_id": "clause-8",
+     "clause_title": "Signatures and Witnesses",
+     "clause_exact_text": "The agreement is to be signed by the Landlord and Tenant. Witness names and signatures have not been included in this sample.",
+     "clause_text_source": "agreement_text",
+     "search_queries": [
+      "Signatures and Witnesses",
+      "sign landlord tenant witness name signatur includ sampl"
+     ],
+     "retrieved_evidence": [
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s40",
+       "section_index": 40,
+       "section_heading": "38.  Form and contents of arbitral award._ (1) An arbitral award shall be moxie in writing and",
+       "excerpt": "(7) Unless otherwise agreed by the parties -\n(a)  The costs of an arbitration shall be fixed by the arbitral tribunal\n(b)  The arbitral tribunal shall specify\n(i)  the party entitled to costs;\n(ii)  the party who shall pay the costs;\n(iii)  the amount of costs or method of determining that amount, and\n(iv)  the manner in which the costs shall be paid.\nExplanation— Under this sub-section, ‘arbitration costs includes reasonable costs\nrelating to",
+       "excerpt_is_full_section": false,
+       "page_start": 16,
+       "page_end": 17,
+       "relevance_score": 13.86,
+       "matched_terms": [
+        "includ",
+        "sign",
+        "signatur",
+        "witness"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "38",
+       "section_title": "Form and contents of arbitral award",
+       "chapter": "CHAPTER VII",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      },
+      {
+       "source_document_id": "58e603c8-a486-469e-983b-71a409d45383",
+       "source_title": "Arbitration Act, 2001 (English Edition)",
+       "version": 2,
+       "section_id": "58e603c8-a486-469e-983b-71a409d45383:v2:s28",
+       "section_index": 28,
+       "section_heading": "26.  Place of arbitration.- (1) The parties shall be free to agree on the place of arbitration.",
+       "excerpt": "(3)  Notwithstanding anything contained in sub-section (1), or sub-section (2), the\narbitral tribunal may, unless otherwise agreed by the parties, meet at any place it\nconsiders appropriate for consultation among its members, for hearing witnesses,\nexperts or the parties, or for inspection of documents, goods or other property.",
+       "excerpt_is_full_section": false,
+       "page_start": 12,
+       "page_end": 12,
+       "relevance_score": 11.01,
+       "matched_terms": [
+        "includ",
+        "witness"
+       ],
+       "match_basis": "keyword_relevance",
+       "jurisdiction": "BD",
+       "verification_status": "pending_legal_review",
+       "is_demo": false,
+       "source_label": "UNVERIFIED source - pending legal review",
+       "section_number": "26",
+       "section_title": "Place of arbitration",
+       "chapter": "CHAPTER VI",
+       "provision_type": "statutory_text",
+       "amends": null,
+       "text_status": "unspecified",
+       "source_title_at_indexing": null,
+       "metadata_updated_at": "2026-11-29T19:47:48.380368Z",
+       "agreement_categories": [
+        "service",
+        "house_rent",
+        "employment"
+       ],
+       "act_number": "Act No. I of 2001",
+       "act_year": 2001,
+       "document_language": "en",
+       "coverage": null,
+       "document_role": "principal_or_unspecified",
+       "official_source_url": null,
+       "equivalent_sources": [],
+       "overlapping_sources": [],
+       "amended_by": [],
+       "amended_provision": null,
+       "conflict_warnings": []
+      }
+     ],
+     "retrieval_status": "evidence_found",
+     "note": null,
+     "query_preparation": {
+      "clause_language": "en",
+      "translation_status": "not_needed",
+      "glossary_terms": [],
+      "translated_title": null,
+      "translated_text": null,
+      "translated_terms": [],
+      "preserved_facts": [],
+      "has_negation": true,
+      "has_condition": false,
+      "cross_language_search": false,
+      "warnings": []
+     }
+    }
+   ],
+   "error": null,
+   "query_llm_calls": 0,
+   "disclaimer": "Search results only. Passages were matched by shared terminology; this does not mean the law applies to the agreement or that any clause is lawful or unlawful."
+  },
+  "evidence_warnings": [
+   "UNVERIFIED source - pending legal review; UNOFFICIAL translation, not authoritative text",
+   "UNVERIFIED source - pending legal review"
+  ],
+  "missing_information": [
+   {
+    "item": "Which party do you represent in this agreement?",
+    "kind": "clarification",
+    "clause_id": null
+   },
+   {
+    "item": "Security Deposit: The agreement says: \"This agreement does not specify when the deposit must be returned.\" What was agreed on this point?",
+    "kind": "clarification",
+    "clause_id": null
+   },
+   {
+    "item": "Utilities: The agreement says: \"Water and building service charges are not specified in this agreement.\" What was agreed on this point?",
+    "kind": "clarification",
+    "clause_id": null
+   },
+   {
+    "item": "Repairs and Maintenance: The agreement says: \"Responsibility for minor plumbing repairs is not specified.\" What was agreed on this point?",
+    "kind": "clarification",
+    "clause_id": null
+   },
+   {
+    "item": "Signatures and Witnesses: The agreement says: \"Witness names and signatures have not been included in this sample.\" What was agreed on this point?",
+    "kind": "clarification",
+    "clause_id": null
+   }
+  ],
+  "limitations": [
+   "Evidence items are keyword search results, not legal conclusions.",
+   "Category eligibility does not mean a retrieved law applies.",
+   "No retrieved evidence does not mean a clause is lawful.",
+   "Unverified and unofficially translated sources are not authoritative legal text."
+  ],
+  "user_role_context": {
+   "name": "Ms. Nila Rahman",
+   "label": "Tenant",
+   "other_name": "Mr. Arif Hasan",
+   "other_label": "Landlord"
+  }
+ }
+}
