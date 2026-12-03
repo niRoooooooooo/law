@@ -37,6 +37,7 @@ from app.schemas.analysis import (
 from app.schemas.evidence import ClauseEvidence, EvidenceItem
 from app.schemas.review import LegalAnalysisInput
 from app.services import analysis_checks as checks
+from app.services.party_roles import short_name
 from app.services.ai_limits import LimiterBusy
 from app.services.review_pipeline import citation_text
 
@@ -230,18 +231,22 @@ def reply_schema(clause_ids: list[str]) -> dict:
 
 
 def _evidence_payload(item: EvidenceItem) -> dict:
-    warnings = [w for w in item.conflict_warnings][:3]
-    return {
+    """
+    What the model needs to judge relevance. Not sent (no information for
+    the model, shown to the user by code instead): the keyword score, the
+    source label (all sources are pending review, as the prompt says) and
+    the provision type. Warnings are shortened.
+    """
+    payload = {
         "section_id": item.section_id,
         "source": item.source_title,
         "section_number": item.section_number,
         "section_title": item.section_title,
-        "provision_type": item.provision_type,
         "text": citation_text(item)[:MAX_EVIDENCE_CHARS],
-        "keyword_relevance": item.relevance_score,
-        "status": item.source_label,
-        "warnings": warnings,
     }
+    if item.conflict_warnings:
+        payload["warning"] = item.conflict_warnings[0][:160]
+    return payload
 
 
 def _agreement_payload(data: LegalAnalysisInput) -> dict:
@@ -249,7 +254,9 @@ def _agreement_payload(data: LegalAnalysisInput) -> dict:
         "agreement_type": data.agreement_type,
         "language": data.agreement_language,
         "user_role": data.user_role,
-        "parties": data.parties[:6],
+        "role_note": data.user_role_note,
+        # Names only (Agent 1 may include whole address blocks)
+        "parties": [short_name(p) for p in data.parties[:6]],
         "clarification_answers": [
             {"question": c.question, "answer": c.answer}
             for c in data.clarifications if c.answer
@@ -293,6 +300,7 @@ def boilerplate_finding(clause_id, title, text) -> Finding:
     """Formal clause (signatures, parties, date ...): decided by code."""
     return Finding(
         clause_id=clause_id, clause_title=title, risk_level="green",
+        headline=checks.boilerplate_title(title),
         original_clause=text, risk_reason=checks.BOILERPLATE_REASON,
         future_consequence="",
         recommendation=("Check that names, dates and signatures are complete "

@@ -59,6 +59,27 @@ def _clean_title(title: str) -> str:
     return " ".join(title.strip(" .:-–—").split())
 
 
+_FORMAL_TITLES = (
+    (r"witness|সাক্ষী", r"sign|স্বাক্ষর", "Signatures and witnesses"),
+    (r"sign|execution|স্বাক্ষর", None, "Signatures"),
+    (r"witness|সাক্ষী", None, "Witnesses"),
+    (r"part(?:y|ies)|পক্ষ", None, "Parties"),
+    (r"date|place|তারিখ|স্থান", None, "Date and place"),
+    (r"language|ভাষা", None, "Language"),
+    (r"cop(?:y|ies)|counterpart|কপি|অনুলিপি", None, "Copies"),
+)
+
+
+def boilerplate_title(title: str) -> str:
+    """English title for a formal clause card."""
+    clean = _clean_title(title)
+    for first, second, label in _FORMAL_TITLES:
+        if re.search(first, clean, re.IGNORECASE) and (
+                second is None or re.search(second, clean, re.IGNORECASE)):
+            return label
+    return "Formal clause"
+
+
 def is_boilerplate(title: str, text: str) -> bool:
     """A purely formal clause: matching title, short, no money/risk words."""
     if not _BOILERPLATE_TITLE.match(_clean_title(title)):
@@ -93,10 +114,11 @@ TOPIC_MAP: dict[str, tuple[str, ...]] = {
     "leave": (r"\bleave\b", r"holiday", r"vacation", "ছুটি"),
     "working hours": (r"working hours", r"hours of work", r"work(?:ing)? time",
                       r"overtime", r"\bshift", "কর্মঘণ্টা", "অতিরিক্ত সময়"),
-    "arbitration and disputes": (r"arbitrat", r"dispute", r"salish", r"mediat",
+    "arbitration and disputes": (r"arbitrat", r"dispute", r"salish", r"\bmediat",
                                  r"conciliat", "সালিশ", "বিরোধ", "বিবাদ"),
     "bailment and vehicles": (r"bail", r"vehicle", r"\bcar\b", r"hire", r"\bdriver",
                               "গাড়ি", "যানবাহন"),
+    "agency": (r"\bagen(?:t|ts|t's|cy|cies)\b", r"\bprincipal\b", "এজেন্ট", "প্রতিনিধি"),
 }
 _TOPIC_PATTERNS = {
     topic: re.compile("|".join(words), re.IGNORECASE)
@@ -122,7 +144,7 @@ def section_topic_terms(item: EvidenceItem) -> set[str]:
 
 # A section titled about one of these matters (e.g. "Termination of
 # arbitrator's mandate") only fits a clause on that same matter
-DOMAIN_TOPICS = {"arbitration and disputes", "bailment and vehicles"}
+DOMAIN_TOPICS = {"arbitration and disputes", "bailment and vehicles", "agency"}
 
 
 def topics_match(clause_topics: set[str], item: EvidenceItem) -> bool:
@@ -205,7 +227,9 @@ _LAW_CLAIM = re.compile(
     r"\b(?:bangladesh|labour|labor|rent|contract) law\b|\bthe law\b|\blaw (?:says|requires|"
     r"allows|provides|states|prohibits|mandates)\b|\brequired by law\b|\bstatut|"
     r"\bentitled to\b|\blegal (?:way|right)s?\b|\blegally entitled\b|"
-    r"\bthe law protects\b|\billegal\b|\bunlawful\b|\blawful\b|"
+    r"\bthe law protects\b|\blegal recourse\b|\blegal action is possible\b|"
+    r"\b(?:common |standard )?practice in bangladesh\b|\bstandard practice\b|"
+    r"\bindefinitely\b|\bcourt will\b|\bcourts\b|\billegal\b|\bunlawful\b|\blawful\b|"
     r"আইন(?!জীবী)|বেআইনি|অবৈধ|বিধিবদ্ধ|অধিকারী",
     re.IGNORECASE,
 )
@@ -335,37 +359,47 @@ _EXCERPT_SPLIT = re.compile(r"(?<=[.;:।])\s+")
 _INDEX_NOISE = re.compile(r"Source PDF page\(s\):\s*[\d,\s\-–]+", re.IGNORECASE)
 
 
-def ordered_excerpt(text: str, focus_text: str, limit: int = 600) -> str:
+def excerpt_parts(text: str, focus_text: str, limit: int = 600) -> dict:
     """
-    The section text with its sentence sharing most words with
-    `focus_text` (clause + how it applies) moved first, then the rest in
-    order, cut to about `limit` characters.
+    The section from its start, in its own order, with the sentence that
+    shares most words with `focus_text` marked bold. Cut to about `limit`
+    characters around that sentence, only at sentence ends. Returns
+    {"parts": [{"text", "bold"}], "lead": bool, "trail": bool} where lead /
+    trail say text was left out before / after.
     """
-    # Lines are joined first: a line break inside a sentence is not a split
     text = " ".join(_INDEX_NOISE.sub(" ", text or "").split())
-    parts = [p.strip() for p in _EXCERPT_SPLIT.split(text)]
-    parts = [p for p in parts if p]
+    parts = [p.strip() for p in _EXCERPT_SPLIT.split(text) if p.strip()]
     if not parts:
-        return ""
+        return {"parts": [], "lead": False, "trail": False}
     focus = {w for w in re.findall(r"\w{4,}", (focus_text or "").lower())}
 
     def score(part):
         return len(focus & set(re.findall(r"\w{4,}", part.lower())))
 
-    best = max(range(len(parts)), key=lambda i: (score(parts[i]), -i))
-    ordered = [parts[best]] + [p for i, p in enumerate(parts) if i != best]
-    out = ordered[0] if best == 0 else ordered[0] + " … "
-    for part in ordered[1:]:
-        joiner = "" if out.endswith("… ") else " "
-        if len(out) + len(part) + 1 > limit:
-            break
-        out += joiner + part
-    out = out.strip()
-    if len(out) > limit:
-        out = out[:limit].rsplit(" ", 1)[0] + " …"
-    elif sum(len(p) + 1 for p in parts) > len(out) + 2 and not out.endswith("…"):
-        out += " …"
-    return out
+    best = max(range(len(parts)), key=lambda k: (score(parts[k]), -k))
+    if score(parts[best]) == 0:
+        best = -1                                   # nothing to highlight
+
+    def length(a, b):
+        return sum(len(p) + 1 for p in parts[a:b + 1])
+
+    start, end = 0, max(best, 0)
+    while start < end and length(start, end) > limit:
+        start += 1                                  # drop from the front
+    while end + 1 < len(parts) and length(start, end + 1) <= limit:
+        end += 1                                    # add following sentences
+    chosen = [{"text": p, "bold": k == best}
+              for k, p in enumerate(parts) if start <= k <= end]
+    if len(chosen) == 1 and len(chosen[0]["text"]) > limit:
+        # One very long sentence: the only case cut inside a sentence
+        chosen[0]["text"] = chosen[0]["text"][:limit].rsplit(" ", 1)[0] + " …"
+    return {"parts": chosen, "lead": start > 0, "trail": end < len(parts) - 1}
+
+
+def excerpt_text(parts: dict) -> str:
+    """Plain-text form of excerpt_parts (for places without bold)."""
+    body = " ".join(p["text"] for p in parts["parts"])
+    return ("… " if parts["lead"] else "") + body + (" …" if parts["trail"] else "")
 
 
 # ------------------------------------------
@@ -460,6 +494,26 @@ CHECKLIST: dict[str, list[tuple[str, tuple[str, ...], str | None, bool]]] = {
          "notice and termination", False),
         ("duties", (r"duties|\brole\b|responsib|position|designation|দায়িত্ব|পদ",), None, False),
     ],
+    # service agreements that are really vehicle rental / hire
+    "rental": [
+        ("rental fee and payment date",
+         (r"rent(?:al|ed)?\s+(?:fee|amount|charge)|monthly rent|hire charge|"
+          r"(?:fee|rent)[^.।]{0,40}(?:" + _MONEY + ")|ভাড়ার পরিমাণ|মাসিক ভাড়া",), None, True),
+        ("rental period", (r"valid (?:till|until)|rental period|period of|"
+                           r"from\s+[^.]{0,30}\s+(?:to|until)\s|মেয়াদ",), None, False),
+        ("deposit and its return",
+         (r"deposit|জামানত|অগ্রিম",
+          r"(?:return|refund)(?:ed)?\s+(?:the\s+)?(?:security\s+)?deposit|"
+          r"deposit\s+(?:will|shall|is to)\s+be\s+(?:returned|refunded)|ফেরত"),
+         "deposit", False),
+        ("damage and accident responsibility", (r"accident|damage|দুর্ঘটনা|ক্ষতি",),
+         None, False),
+        ("maintenance and fuel", (r"maint|servic(?:ed|ing)\b|\bfuel|repair|জ্বালানি|মেরামত",),
+         "repairs", False),
+        ("insurance", (r"insur|বীমা",), None, False),
+        ("early return and termination", (r"terminat|cancel|early return|notice|বাতিল|নোটিশ",),
+         "notice and termination", False),
+    ],
     "service": [
         ("scope of work", (r"services?\b|scope|deliverable|সেবা|কাজের পরিধি",), None, False),
         ("payment amount and schedule", (r"fee|payment|\bpay\b|" + _MONEY,), None, True),
@@ -473,7 +527,24 @@ CHECKLIST: dict[str, list[tuple[str, tuple[str, ...], str | None, bool]]] = {
 }
 
 
+_RENTAL_HINT = re.compile(r"vehicle|\bcars?\b|\bhire\b|rent-?a-?car|গাড়ি|ভাড়া",
+                          re.IGNORECASE)
+
+
+def checklist_key(agreement_type: str, clause_texts=()) -> str:
+    """
+    Which checklist applies. A "service" agreement whose clauses are about
+    renting / hiring a vehicle uses the rental checklist (Agent 1's
+    classification itself is not changed).
+    """
+    if agreement_type == "service" and _RENTAL_HINT.search(
+            unicodedata.normalize("NFC", "\n".join(clause_texts))):
+        return "rental"
+    return agreement_type
+
+
 def checklist_for(agreement_type: str) -> list[str]:
+    """Items of a checklist key (see checklist_key)."""
     return [item for item, *_ in CHECKLIST.get(agreement_type, [])]
 
 
@@ -503,6 +574,25 @@ def missing_item_topic(agreement_type: str, item: str) -> set[str]:
 def is_payment_item(agreement_type: str, item: str) -> bool:
     entry = _entry(agreement_type, item)
     return bool(entry and entry[3])
+
+
+def shared_topics(groups: list[set[str]], all_clause_topics: list[set[str]]) -> set[str]:
+    """
+    Topics every clause of a group shares, ignoring a subject topic that
+    runs through most of the agreement (e.g. "vehicle" in a vehicle
+    rental), which says nothing about two clauses covering the same matter.
+    """
+    if not groups:
+        return set()
+    common = set.intersection(*groups)
+    n = len(all_clause_topics)
+    if n >= 3:
+        # Only subject-of-the-agreement topics (vehicle, arbitration,
+        # agency) can be pervasive; a matter like notice is never ignored
+        pervasive = {t for t in set().union(*all_clause_topics) & DOMAIN_TOPICS
+                     if sum(t in topics for topics in all_clause_topics) > n / 2}
+        common -= pervasive
+    return common
 
 
 def has_money_terms(clause_texts: list[str]) -> bool:

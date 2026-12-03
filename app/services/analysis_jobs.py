@@ -84,6 +84,7 @@ class AnalysisJob:
     intake_id: str
     status: str = "queued"          # queued | running | done | failed
     user_role: str | None = None    # chosen on the intake page (or Agent 1's)
+    role_note: str | None = None    # party_roles.role_note (who the user is)
     done: int = 0
     total: int = 0
     error: str | None = None
@@ -192,7 +193,8 @@ class JobStore:
         return job
 
     def start(self, intake_id: str, stored: StoredIntake, runner,
-              user_role: str | None = None) -> AnalysisJob:
+              user_role: str | None = None,
+              role_note: str | None = None) -> AnalysisJob:
         """
         One job per intake and role (a repeated request returns the same
         job). `runner(job, stored)` is the coroutine that does the work.
@@ -200,13 +202,13 @@ class JobStore:
         self._purge()
         for job in self._jobs.values():
             if (job.intake_id == intake_id and job.user_role == user_role
-                    and job.status != "failed"):
+                    and job.role_note == role_note and job.status != "failed"):
                 return job
         active = sum(1 for j in self._jobs.values() if j.status in ("queued", "running"))
         if active >= self.max_active:
             raise JobBusy()
         job = AnalysisJob(job_id=uuid.uuid4().hex, intake_id=intake_id,
-                          user_role=user_role)
+                          user_role=user_role, role_note=role_note)
         self._jobs[job.job_id] = job
         job.task = asyncio.create_task(self._run(job, stored, runner))
         return job
@@ -247,6 +249,8 @@ async def run_agent2(job: AnalysisJob, stored: StoredIntake, *, limiter=None,
             "missing_information": [m for m in data.missing_information
                                     if m.kind != "user_role"],
         })
+    if job.role_note:
+        data = data.model_copy(update={"user_role_note": job.role_note})
     job.analysis_input = data
     job.total = len(data.clauses)
 

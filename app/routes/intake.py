@@ -25,7 +25,8 @@ from app.services.evidence_retrieval import (
     retrieve_clause_evidence_safely,
 )
 from app.security import AI_BUSY_MESSAGE, AI_BUSY_RETRY_SECONDS
-from app.services.analysis_view import role_needed, role_options
+from app.services.analysis_view import (
+    label_choices, role_needed, role_options_with_labels)
 
 
 router = APIRouter()
@@ -213,11 +214,14 @@ async def analyze_agreement(
     # the legal analysis without re-extracting the agreement
     intake_id = None
     store = getattr(request.app.state, "intake_store", None)
-    role_choices = []
+    role_choices, party_labels = [], []
     if store is not None and analysis.clauses:
         intake_id = store.put(analysis, text)
         if role_needed(analysis.user_role):
-            role_choices = role_options(analysis.agreement_type, analysis.parties)
+            role_choices = role_options_with_labels(
+                analysis.agreement_type, analysis.parties, text)
+            if any(not o["agreement_label"] for o in role_choices):
+                party_labels = label_choices(text)
 
     # Return results to HTML
     return templates.TemplateResponse(
@@ -229,6 +233,7 @@ async def analyze_agreement(
             "evidence": evidence,
             "recovery": recovery,
             "intake_id": intake_id,
-            "role_choices": role_choices
+            "role_choices": role_choices,
+            "party_labels": party_labels
         }
     )

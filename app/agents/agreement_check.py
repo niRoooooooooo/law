@@ -55,12 +55,13 @@ def _payload(data, rows, findings) -> dict:
     return {
         "agreement_type": data.agreement_type,
         "user_role": data.user_role,
+        "role_note": data.user_role_note,
         "clauses": [{
             "clause_id": clause_id, "title": title,
             "text": text[:MAX_CLAUSE_CHARS],
             "flag": by_id[clause_id].risk_level if clause_id in by_id else "unknown",
         } for clause_id, title, text, *_ in rows],
-        "checklist": checks.checklist_for(data.agreement_type),
+        "checklist": checks.checklist_for(_key(data, rows)),
     }
 
 
@@ -74,6 +75,14 @@ def _clean(value: str, clause_text: str, drafting: bool = False) -> tuple[str, i
     return value, n + m + b
 
 
+def _key(data, rows) -> str:
+    return checks.checklist_key(data.agreement_type, [row[2] for row in rows])
+
+
+NO_SHARED_TOPIC_NOTE = ("A suggested contradiction was dropped because its clauses "
+                        "are about different matters.")
+
+
 def build_findings(reply: ModelAgreementReply, data, rows) -> tuple[list[Finding], list[str]]:
     """Validate the model's reply into findings. Returns (findings, notes)."""
     titles = {clause_id: title for clause_id, title, *_ in rows}
@@ -82,12 +91,18 @@ def build_findings(reply: ModelAgreementReply, data, rows) -> tuple[list[Finding
     evidence = [item for row in rows for item in row[3]]
     findings, notes = [], []
 
+    topics = {row[0]: checks.clause_topic_terms(row[1], row[2], row[4] if len(row) > 4 else ())
+              for row in rows}
     seen_groups = set()
     for n, c in enumerate(reply.contradictions, start=1):
         ids = []
         for clause_id in c.clause_ids:
             if clause_id in titles and clause_id not in ids:
                 ids.append(clause_id)              # Agent 1's clauses only
+        if len(ids) >= 2 and not checks.shared_topics(
+                [topics[i] for i in ids], list(topics.values())):
+            notes.append(NO_SHARED_TOPIC_NOTE)
+            continue
         if len(ids) < 2 or tuple(sorted(ids)) in seen_groups:
             notes.append("A suggested contradiction that did not name two real "
                          "clauses was dropped.")
@@ -116,18 +131,19 @@ def build_findings(reply: ModelAgreementReply, data, rows) -> tuple[list[Finding
             confidence="medium", limitations=limitations,
         ))
 
-    checklist = checks.checklist_for(data.agreement_type)
+    key = _key(data, rows)
+    checklist = checks.checklist_for(key)
     seen_items = set()
     for n, m in enumerate(reply.missing, start=1):
         item = m.item.strip()
         if item not in checklist or item in seen_items:
             continue
         seen_items.add(item)
-        if checks.clearly_present(data.agreement_type, item, list(texts.values())):
+        if checks.clearly_present(key, item, list(texts.values())):
             notes.append(f"'{item}' was reported missing but the agreement "
                          "mentions it; that finding was dropped.")
             continue
-        red = (checks.is_payment_item(data.agreement_type, item)
+        red = (checks.is_payment_item(key, item)
                and not checks.has_money_terms(list(texts.values())))
         why, a = _clean(m.why_it_matters, all_text)
         sample, b = _clean(m.sample_clause, all_text, drafting=True)
@@ -135,7 +151,7 @@ def build_findings(reply: ModelAgreementReply, data, rows) -> tuple[list[Finding
         if a + b:
             limitations.append(checks.LEGAL_CLAIM_NOTE)
         closest = checks.closest_reference(
-            evidence, checks.missing_item_topic(data.agreement_type, item))
+            evidence, checks.missing_item_topic(key, item))
         findings.append(Finding(
             clause_id=f"missing-{n}", kind="missing", clause_ids=[],
             clause_title=f"Missing: {item}",
@@ -165,7 +181,7 @@ async def check_agreement(data, rows, findings, *, call, model):
         {"role": "user", "content": json.dumps(_payload(data, rows, findings),
                                                ensure_ascii=False)},
     ]
-    schema = reply_schema(ids, checks.checklist_for(data.agreement_type))
+    schema = reply_schema(ids, checks.checklist_for(_key(data, rows)))
     calls = 0
     for attempt in (1, 2):
         calls += 1

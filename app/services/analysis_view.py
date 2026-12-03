@@ -6,7 +6,7 @@ only maps the backend output onto them.
 
 from app.schemas.analysis import EVIDENCE_GAP_SENTENCE, AnalysisResult, Finding
 from app.schemas.review import LegalAnalysisInput
-from app.services.analysis_checks import ordered_excerpt
+from app.services.analysis_checks import excerpt_parts, excerpt_text
 from app.services.review_pipeline import citation_text
 
 
@@ -129,7 +129,8 @@ def _row(item, status, focus, explanation=None, reason=None) -> dict:
         "applicability": {"pending_supporting": "Relied on by the analysis",
                           "closest": "Closest related law (not a direct match)"}
                          .get(status, "Found by the search, not used"),
-        "excerpt": ordered_excerpt(citation_text(item), focus, EXCERPT_CHARS),
+        "excerpt_parts": (parts := excerpt_parts(citation_text(item), focus, EXCERPT_CHARS)),
+        "excerpt": excerpt_text(parts),
         "explanation": explanation,
         "reason": reason,
     }
@@ -196,6 +197,52 @@ def _clause_list(finding: Finding, clause_by_id: dict) -> list[dict]:
             text = finding.original_clause          # full recovered wording
         out.append({"number": number, "title": title, "page": None, "text": text})
     return out
+
+
+VERDICT_DISCLAIMER = ("This is AI assistance based on legal sources pending legal "
+                      "review, not legal advice.")
+SERIOUS_TOPICS = {"deposit", "eviction", "wages and salary"}
+
+
+def overall_verdict(result: AnalysisResult) -> dict:
+    """
+    Code-only verdict for the top of the results page (no model call):
+    Consult a Lawyer: 3+ reds, or a red that cites a section about a
+      deposit, eviction or wages;
+    High Risk: 1-2 reds; Needs Changes: no reds, 1+ yellow (or clauses
+    not analysed); Looks Fine: only green.
+    """
+    from app.services.analysis_checks import clause_topic_terms
+
+    findings = result.findings
+    reds = [f for f in findings if f.risk_level == "red"]
+    yellows = [f for f in findings if f.risk_level == "yellow"]
+    greens = [f for f in findings if f.risk_level == "green"]
+    skipped = [f for f in findings if f.risk_level == "not_analysed"]
+    serious = [f for f in reds if f.legal_basis and SERIOUS_TOPICS & clause_topic_terms(
+        f.clause_title, f.original_clause)]
+
+    counts = (f"{len(reds)} red, {len(yellows)} yellow and {len(greens)} green "
+              f"finding{'s' if len(findings) != 1 else ''}")
+    if len(reds) >= 3 or serious:
+        level, label = "consult", "Consult a Lawyer"
+        main = serious[0] if serious else reds[0]
+        why = f"{counts}. Main issue: {main.headline or main.clause_title}"
+        why += (" (a red flag backed by an uploaded legal source)." if serious else ".")
+    elif reds:
+        level, label = "high", "High Risk"
+        why = f"{counts}. Main issue: {reds[0].headline or reds[0].clause_title}."
+    elif yellows or skipped:
+        level, label = "changes", "Needs Changes"
+        if yellows:
+            why = f"{counts}. Main issue: {yellows[0].headline or yellows[0].clause_title}."
+        else:
+            why = f"{counts}; {len(skipped)} clause(s) could not be analysed."
+    else:
+        level, label = "fine", "Looks Fine"
+        why = f"All {len(greens)} findings are green: no material issue was found."
+    return {"level": level, "label": label, "reason": why,
+            "disclaimer": VERDICT_DISCLAIMER}
 
 
 def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> dict:
@@ -270,6 +317,7 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
                 f"evidence mode: {result.evidence_mode}"
                 + (f"; {extra} agreement-level finding(s)" if extra else "")),
         },
+        "verdict": overall_verdict(result),
         "overall_summary": result.overall_summary,
         "overall_limitations": result.limitations,
         "flag_types": flags,
@@ -310,6 +358,29 @@ def role_options(agreement_type: str, parties: list[str]) -> list[dict]:
             options.append({"value": f"party-{index}",
                             "label": f"I am {name}",
                             "role": f"{name} (a party named in the agreement)"})
+    return options
+
+
+def label_choices(agreement_text: str) -> list[str]:
+    """Second dropdown: First / Second Party plus labels used in the text."""
+    from app.services.party_roles import FALLBACK_LABELS, labels_in_text
+
+    out = list(FALLBACK_LABELS)
+    for label in labels_in_text(agreement_text):
+        if label not in out:
+            out.append(label)
+    return out[:8]
+
+
+def role_options_with_labels(agreement_type: str, parties: list[str],
+                             agreement_text: str) -> list[dict]:
+    """Role options, each with the label the agreement uses (or None)."""
+    from app.services.party_roles import role_context
+
+    options = role_options(agreement_type, parties)
+    for option in options:
+        context = role_context(option["value"], agreement_type, parties, agreement_text)
+        option["agreement_label"] = context["label"]
     return options
 
 

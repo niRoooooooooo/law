@@ -1,3 +1,11 @@
+{% if verdict %}
+<section class="la-verdict la-verdict-{{ verdict.level }} mb-3" aria-label="Overall verdict">
+    <p class="la-verdict-label mb-1">Overall: <strong>{{ verdict.label }}</strong></p>
+    <p class="la-verdict-reason mb-1">{{ verdict.reason }}</p>
+    <p class="la-verdict-disclaimer small mb-0">{{ verdict.disclaimer }}</p>
+</section>
+{% endif %}
+
 <div class="alert alert-warning la-demo-notice" role="note">
     <strong>{{ demo_notice }}</strong>
 </div>

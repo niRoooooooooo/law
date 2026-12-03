@@ -371,3 +371,12 @@
 .la-page .la-trigger { font-style: italic; }
 .la-page .la-based-on { color: #495057; font-size: 0.9em; }
 .la-page .la-not-used summary { cursor: pointer; }
+
+/* Overall verdict banner (code-computed) */
+.la-page .la-verdict { border-radius: .5rem; padding: 1rem 1.25rem; border: 1px solid; }
+.la-page .la-verdict-label { font-size: 1.25rem; }
+.la-page .la-verdict-consult { background: #fdeceb; border-color: #e0786d; color: #6b130b; }
+.la-page .la-verdict-high { background: #fdf0e6; border-color: #e8a06b; color: #6b3409; }
+.la-page .la-verdict-changes { background: #fff8e1; border-color: #e6c25a; color: #5c4600; }
+.la-page .la-verdict-fine { background: #e8f5ec; border-color: #7cc196; color: #14532d; }
+.la-page .la-verdict-disclaimer { opacity: .85; }

@@ -958,12 +958,26 @@ def test_coverage_note_lists_topics_without_an_accepted_section():
     assert note in html
 
 
-def test_excerpt_puts_the_most_relevant_sentence_first():
+def test_excerpt_keeps_section_order_and_bolds_the_relevant_sentence():
     text = ("This Act applies to all premises. No person shall demand a security "
             "deposit in addition to the rent. The Controller may fix the rent.")
-    out = la.checks.ordered_excerpt(text, "the landlord may keep the security deposit")
-    assert out.startswith("No person shall demand a security deposit")
-    assert len(la.checks.ordered_excerpt("word " * 400, "word", 600)) <= 602
+    out = la.checks.excerpt_parts(text, "the landlord may keep the security deposit")
+    assert [p["text"] for p in out["parts"]] == [
+        "This Act applies to all premises.",
+        "No person shall demand a security deposit in addition to the rent.",
+        "The Controller may fix the rent."]                 # original order
+    assert [p["bold"] for p in out["parts"]] == [False, True, False]
+    assert not out["lead"] and not out["trail"]
+
+    # Long section: trimmed around the bold sentence, only at sentence ends
+    long = " ".join(f"Sentence {n} is filler text for the act." for n in range(40))
+    long += " The deposit must be returned within thirty days. " + long
+    cut = la.checks.excerpt_parts(long, "deposit returned")
+    texts = [p["text"] for p in cut["parts"]]
+    assert "The deposit must be returned within thirty days." in texts
+    assert cut["lead"] and cut["trail"]
+    assert all(t.endswith(".") for t in texts)
+    assert sum(len(t) + 1 for t in texts) <= 600
 
 
 def test_bangla_number_first_section_reference_counts_as_cited():
@@ -988,9 +1002,9 @@ def test_excerpt_keeps_sentences_whole_and_drops_index_markers():
     text = ("Source PDF page(s): 15 No person shall demand a premium or give\n"
             "any assurance that such a sum will be received; or (b) demand a "
             "security deposit in addition to the rent.")
-    out = la.checks.ordered_excerpt(text, "security deposit")
+    out = la.checks.excerpt_text(la.checks.excerpt_parts(text, "security deposit"))
     assert "Source PDF" not in out
-    assert out.startswith("or (b) demand a security deposit")
+    assert out.startswith("No person shall demand a premium")   # from the start
     assert "premium or give any assurance" in out          # not cut at the line break
 
 
@@ -1301,7 +1315,7 @@ def test_all_model_text_is_english_for_a_bangla_agreement():
     result = run(data, chat)
 
     system = chat.calls[0]["messages"][0]["content"]
-    assert "plain English, for EVERY agreement" in system
+    assert "plain English for EVERY agreement (also Bangla)" in system
     assert "Bangla (" not in system and "চলিত" not in system
     summary_system = chat.calls[-1]["messages"][0]["content"]
     assert "plain English (also for Bangla agreements)" in summary_system
@@ -1355,3 +1369,241 @@ def test_bangla_model_text_is_removed_but_quoted_clause_words_stay():
     assert finding.suggested_wording is None
     assert finding.headline == la.EMPTY_TITLE["yellow"]        # English fallback
     assert la.checks.NOT_ENGLISH_NOTE in finding.limitations
+
+
+# ------------------------------------------
+# MVP polish: role mapping, topic-checked contradictions, rental
+# checklist, UI consistency, verdict
+# ------------------------------------------
+
+from app.services import party_roles  # noqa: E402
+
+HIRE_TEXT = """MONTHLY CAR RENT AGREEMENT
+This agreement was made by Mr. Alpha Bravo owner of Delta Transport, House 1, Dhaka.
+                    (First party)
+                    AND
+Oscar Quebec owner of Romeo rent-A-car, Road 2, Dhaka.
+                    (Second Party)
+The vehicles are leased from second party to first party on a monthly basis.
+1. The first party will pay the monthly rented amount of BDT 50,000 by the 5th.
+2. If any accident or damage happens to the vehicles, the first party will not be responsible.
+"""
+HIRE_PARTIES = ["Mr. Alpha Bravo, owner of Delta Transport, House 1, Dhaka.",
+                "Mr. Oscar Quebec, owner of Romeo rent-A-car, Road 2, Dhaka."]
+
+
+def test_party_name_is_mapped_to_the_agreement_label():
+    renter = party_roles.role_context("party-0", "service", HIRE_PARTIES, HIRE_TEXT)
+    assert renter["name"] == "Mr. Alpha Bravo"
+    assert renter["label"] == "First Party" and renter["other_label"] == "Second Party"
+    assert renter["other_name"] == "Mr. Oscar Quebec"
+    note = party_roles.role_note(renter)
+    assert note == ("You are reviewing for Mr. Alpha Bravo, called 'First Party' in this "
+                    "agreement. The other side is Mr. Oscar Quebec, called 'Second Party'. "
+                    "A clause that limits YOUR duties or protects YOU is GREEN for you.")
+    owner = party_roles.role_context("party-1", "service", HIRE_PARTIES, HIRE_TEXT)
+    assert owner["label"] == "Second Party"
+    # Bangla: role word before the name; never the other party's label
+    bn = "এই চুক্তি কাল্পনিক লিমিটেড (নিয়োগকর্তা) এবং শ্রমিক কাল্পনিক বেগমের মধ্যে সম্পাদিত।"
+    worker = party_roles.role_context("party-1", "employment",
+                                      ["কাল্পনিক লিমিটেড", "শ্রমিক কাল্পনিক বেগম"], bn)
+    assert worker["label"] == "শ্রমিক" and worker["other_label"] == "নিয়োগকর্তা"
+    # A role choice uses the role word the clauses use
+    tenant = party_roles.role_context("tenant", "house_rent", [], AGREEMENT)
+    assert tenant["label"] == "Tenant"
+
+
+def _fake_hire_intake(monkeypatch, parties=HIRE_PARTIES):
+    async def fake_agent(text, hint):
+        return IntakeResult(
+            agreement_type="service", language="en", user_role="unknown", parties=parties,
+            clauses=[ExtractedClause(title="Payment", exact_text=HIRE_TEXT.splitlines()[7]),
+                     ExtractedClause(title="Accident", exact_text=HIRE_TEXT.splitlines()[8])])
+    monkeypatch.setattr(intake_route, "run_intake_agent", fake_agent)
+
+
+def test_role_label_reaches_the_prompts(monkeypatch):
+    _fake_hire_intake(monkeypatch)
+    chat = FakeChat({"findings": [model_finding("clause-1", "green")]},
+                    {"findings": [model_finding("clause-2", "green")]},
+                    part_b_reply(), summary_reply())
+    monkeypatch.setattr(la, "chat_with_ollama", chat)
+    with make_client(client_host="127.0.0.1") as client:
+        page = client.post("/intake/analyze", data={
+            "agreement_type": "service", "agreement_text": HIRE_TEXT}).text
+        assert "called “First Party” in the agreement" in page
+        intake_id = page.split('name="intake_id" value="')[1].split('"')[0]
+        started = client.post("/legal-analysis/jobs",
+                              data={"intake_id": intake_id, "user_role": "party-0"},
+                              headers={"Accept": "application/json"})
+        assert started.status_code == 202
+        assert _wait_done(client, started.json()["status_url"])["status"] == "done"
+    clause_payload = json.loads(chat.calls[0]["messages"][1]["content"])
+    assert "called 'First Party'" in clause_payload["agreement"]["role_note"]
+    check_payload = json.loads(chat.calls[2]["messages"][1]["content"])
+    assert "called 'First Party'" in check_payload["role_note"]
+
+
+def test_second_dropdown_when_no_label_is_found(monkeypatch):
+    # Names that never appear in the text: no label can be found
+    _fake_hire_intake(monkeypatch, parties=["Unlisted Person One", "Unlisted Person Two"])
+    chat = FakeChat({"findings": [model_finding("clause-1", "green")]},
+                    {"findings": [model_finding("clause-2", "green")]},
+                    part_b_reply(), summary_reply())
+    monkeypatch.setattr(la, "chat_with_ollama", chat)
+    with make_client(client_host="127.0.0.1") as client:
+        page = client.post("/intake/analyze", data={
+            "agreement_type": "service", "agreement_text": HIRE_TEXT}).text
+        assert 'name="party_label"' in page and "In this agreement, you are called:" in page
+        for label in ("First Party", "Second Party"):
+            assert f'<option value="{label}">' in page
+        intake_id = page.split('name="intake_id" value="')[1].split('"')[0]
+        refused = client.post("/legal-analysis/jobs",
+                              data={"intake_id": intake_id, "user_role": "party-1"},
+                              headers={"Accept": "application/json"})
+        assert refused.status_code == 400
+        started = client.post("/legal-analysis/jobs",
+                              data={"intake_id": intake_id, "user_role": "party-1",
+                                    "party_label": "Second Party"},
+                              headers={"Accept": "application/json"})
+        assert started.status_code == 202
+        assert _wait_done(client, started.json()["status_url"])["status"] == "done"
+    note = json.loads(chat.calls[0]["messages"][1]["content"])["agreement"]["role_note"]
+    assert "called 'Second Party'" in note and "Unlisted Person Two" in note
+
+
+def test_contradictions_must_share_a_topic():
+    from app.agents import agreement_check
+    from app.schemas.analysis import ModelAgreementReply
+
+    clauses = [("Rent", "Rent is BDT 15,000, payable by the 5th."),
+               ("Termination", "The owner may terminate this agreement at any time."),
+               ("Notice", "Either party must give 30 days' written notice."),
+               ("Deposit", "The tenant pays a security deposit of BDT 45,000."),
+               ("Eviction", "The landlord may evict the tenant on 15 days' notice.")]
+    data = analysis_input(clauses, evidence=[[] for _ in clauses])
+    reply = ModelAgreementReply.model_validate(part_b_reply([
+        contradiction(["clause-2", "clause-3"]),           # termination vs notice
+        contradiction(["clause-4", "clause-5"]),           # deposit vs eviction
+    ]))
+    findings, notes = agreement_check.build_findings(reply, data, la._clause_rows(data))
+    assert [f.clause_ids for f in findings] == [["clause-2", "clause-3"]]
+    assert agreement_check.NO_SHARED_TOPIC_NOTE in notes
+
+
+def test_rental_checklist_for_vehicle_hire_only():
+    hire = ["The rented vehicle Dhaka Metro-1 will be used by the company.",
+            "The first party pays the monthly rented amount."]
+    assert la.checks.checklist_key("service", hire) == "rental"
+    assert "insurance" in la.checks.checklist_for("rental")
+    assert "damage and accident responsibility" in la.checks.checklist_for("rental")
+    web = ["The provider will maintain the client's website.", "Fees are BDT 25,000."]
+    assert la.checks.checklist_key("service", web) == "service"
+    assert la.checks.checklist_key("house_rent", hire) == "house_rent"   # type unchanged
+
+
+def test_insufficient_evidence_box_only_without_a_citation():
+    data = analysis_input()
+    result = run(data, FakeChat({"findings": [
+        model_finding("clause-1", "red", basis=["doc-rent:v2:s3"]),
+        model_finding("clause-2", "yellow", basis_type="evidence_gap")]}, summary_reply()))
+    context, html = _render(result, data)
+    from app.config import templates
+    red_html = templates.get_template("legal_analysis/components/legal_evidence.html").render(
+        finding=context["findings_by_flag"]["red"][0], insufficient_evidence_message="BOX",
+        demo_source_label="")
+    yellow_html = templates.get_template("legal_analysis/components/legal_evidence.html").render(
+        finding=context["findings_by_flag"]["yellow"][0], insufficient_evidence_message="BOX",
+        demo_source_label="")
+    assert "BOX" not in red_html
+    assert "Based on an uploaded legal source that is pending legal review." in red_html
+    assert "BOX" in yellow_html
+
+
+def test_excerpt_bold_sentence_renders():
+    data = analysis_input()
+    result = run(data, FakeChat({"findings": [
+        model_finding("clause-1", "red", basis=["doc-rent:v2:s3"]),
+        model_finding("clause-2", "green")]}, summary_reply()))
+    _, html = _render(result, data)
+    assert "<strong>No person shall demand a security deposit in addition to the rent.</strong>" in html
+
+
+def test_agency_section_is_not_a_closest_reference_for_a_tenancy_clause():
+    agency = item(4, section="201", heading="Section 201. Termination of agency",
+                  title="Termination of agency", excerpt="An agency is terminated by ...",
+                  source_title="Contract Act, 1872")
+    remuneration = item(5, section="219", heading="Section 219. When agent's remuneration becomes due",
+                        title="When agent's remuneration becomes due", excerpt="...",
+                        source_title="Contract Act, 1872")
+    tenancy = la.checks.clause_topic_terms(
+        "Termination by Owner", "The owner may terminate this agreement at any time.")
+    assert la.checks.closest_reference([agency, remuneration], tenancy) is None
+    payment = la.checks.clause_topic_terms("Salary", "The salary of BDT 18,000 is paid monthly.")
+    assert la.checks.closest_reference([remuneration], payment) is None
+    agent_clause = la.checks.clause_topic_terms(
+        "Agent", "The agent's remuneration is due when the sale is completed.")
+    assert la.checks.closest_reference([remuneration], agent_clause) is remuneration
+
+
+@pytest.mark.parametrize("sentence", [
+    "You would have legal recourse against the owner.",
+    "Legal action is possible if the owner refuses.",
+    "This is common practice in Bangladesh.",
+    "A 3-month deposit is standard practice.",
+    "The owner could keep it indefinitely.",
+    "The court will order a refund.",
+    "Courts usually side with tenants.",
+])
+def test_new_legal_claim_phrases_are_removed(sentence):
+    text, removed = la.checks.strip_legal_claims(f"The deposit has no return date. {sentence}",
+                                                 set(), [])
+    assert (text, removed) == ("The deposit has no return date.", 1)
+
+
+def _verdict(levels, *, cited_topic_clause=None):
+    from app.schemas.analysis import AnalysisResult, Finding, LegalBasisItem, RiskCounts
+    findings = []
+    for n, level in enumerate(levels, start=1):
+        title, text = ("Notice", "Either party gives 30 days' notice.")
+        basis = []
+        if cited_topic_clause and n == 1:
+            title, text = cited_topic_clause
+            basis = [LegalBasisItem(section_id="s", source_title="Act", section_number="10",
+                                    how_it_applies="Section 10 limits deposits.")]
+        findings.append(Finding(clause_id=f"clause-{n}", clause_title=title, risk_level=level,
+                                original_clause=text, headline=f"Issue {n}",
+                                legal_basis=basis))
+    counts = RiskCounts(**{lv: levels.count(lv) for lv in ("red", "yellow", "green")})
+    return analysis_view.overall_verdict(AnalysisResult(
+        overall_summary="", risk_counts=counts, findings=findings, model="m",
+        elapsed_seconds=1, evidence_mode="pending_review"))
+
+
+def test_verdict_levels():
+    assert _verdict(["red", "red", "red", "green"])["label"] == "Consult a Lawyer"
+    deposit = _verdict(["red", "green"], cited_topic_clause=(
+        "Security Deposit", "The tenant pays a security deposit of BDT 60,000."))
+    assert deposit["label"] == "Consult a Lawyer"
+    assert "backed by an uploaded legal source" in deposit["reason"]
+    high = _verdict(["red", "yellow", "green"])
+    assert high["label"] == "High Risk"
+    assert high["reason"] == "1 red, 1 yellow and 1 green findings. Main issue: Issue 1."
+    assert _verdict(["yellow", "green"])["label"] == "Needs Changes"
+    assert _verdict(["green", "green"])["label"] == "Looks Fine"
+    for levels in (["red"], ["green"]):
+        assert _verdict(levels)["disclaimer"] == (
+            "This is AI assistance based on legal sources pending legal review, "
+            "not legal advice.")
+
+
+def test_verdict_banner_and_formal_titles_render():
+    clauses = [("Security Deposit", CLAUSES[0][1]), ("Signatures and Witnesses", "Signed: ____"),
+               ("স্বাক্ষর", "উভয় পক্ষের স্বাক্ষর।")]
+    data = analysis_input(clauses, evidence=[[item(3)], [], []])
+    result = run(data, FakeChat({"findings": [
+        model_finding("clause-1", "red", basis=["doc-rent:v2:s3"])]}, summary_reply()))
+    assert [f.headline for f in result.findings[1:]] == ["Signatures and witnesses", "Signatures"]
+    _, html = _render(result, data)
+    assert "Overall: <strong>Consult a Lawyer</strong>" in html
+    assert "not legal advice." in html

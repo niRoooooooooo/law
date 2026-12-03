@@ -1,5 +1,6 @@
 {% set evidence = finding.legal_evidence %}
 {% set verified = evidence | selectattr("status", "equalto", "verified_supporting") | list %}
+{% set cited = evidence | selectattr("status", "equalto", "pending_supporting") | list %}
 <section class="la-detail-block la-legal-basis">
     <h4 class="la-detail-title">Legal Basis</h4>
 
@@ -14,7 +15,9 @@
         {% endif %}
     </dl>
 
-    {% if not verified %}
+    {% if not verified and cited %}
+    <p class="small mb-0 la-pending-source-note">Based on an uploaded legal source that is pending legal review.</p>
+    {% elif not verified %}
     <div class="la-insufficient" role="note">
         {{ insufficient_evidence_message }}
     </div>
@@ -61,7 +64,7 @@
             <dd>{{ item.verification_status }}</dd>
         </dl>
 
-        <blockquote class="la-quote la-source-quote">{{ item.excerpt }}</blockquote>
+        <blockquote class="la-quote la-source-quote">{% if item.excerpt_parts %}{% if item.excerpt_parts.lead %}… {% endif %}{% for part in item.excerpt_parts.parts %}{% if part.bold %}<strong>{{ part.text }}</strong>{% else %}{{ part.text }}{% endif %}{% if not loop.last %} {% endif %}{% endfor %}{% if item.excerpt_parts.trail %} …{% endif %}{% else %}{{ item.excerpt }}{% endif %}</blockquote>
 
         {% if item.explanation %}
         <p class="small mb-0"><strong>How it applies:</strong> {{ item.explanation }}</p>
