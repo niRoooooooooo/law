@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block content %}
@@ -6,47 +5,32 @@
 <div class="row justify-content-center">
     <div class="col-lg-8">
 
-        <!-- Page heading -->
         <h2 class="fw-bold mb-3">
             Review Your Agreement
         </h2>
 
         <p class="text-muted">
-            Upload your agreement or paste the text below.
-            Tor Lawyer can extract document information
-            using our local Qwen AI model.
+            Upload your agreement. Tor Lawyer reads it, asks which side you
+            are on, and then flags each clause red, yellow or green for you.
         </p>
 
-        <!-- ================================= -->
-        <!-- PHASE 4: ADMIN ACCESS             -->
-        <!-- ================================= -->
-
         <div class="d-flex justify-content-end mb-3">
-            <a
-                href="/admin/laws"
-                class="btn btn-outline-dark"
-            >
+            <a href="/admin/laws" class="btn btn-outline-dark">
                 Manage Legal Sources (Admin)
             </a>
         </div>
 
-        <!-- Error message -->
         {% if error %}
         <div class="alert alert-danger">
             {{ error }}
         </div>
         {% endif %}
 
-
-        <!-- ================================= -->
-        <!-- FORM 1: PDF / DOCX UPLOAD         -->
-        <!-- ================================= -->
-
         <div class="card shadow-sm mb-4">
             <div class="card-body p-4">
 
                 <h4 class="fw-bold mb-3">
-                    Upload Document
+                    Upload Agreement
                 </h4>
 
                 <p class="text-muted">
@@ -55,49 +39,31 @@
                 </p>
 
                 <form
-                    action="/documents/preview"
+                    action="/analysis/start"
                     method="POST"
                     enctype="multipart/form-data"
                 >
 
-                    <!-- Agreement Type -->
                     <div class="mb-3">
-                        <label
-                            for="uploadAgreementType"
-                            class="form-label"
-                        >
+                        <label for="uploadAgreementType" class="form-label">
                             Agreement Type
                         </label>
-
                         <select
                             id="uploadAgreementType"
                             name="agreement_type"
                             class="form-select"
                             required
                         >
-                            <option value="house_rent">
-                                House Rent
-                            </option>
-
-                            <option value="employment">
-                                Employment
-                            </option>
-
-                            <option value="service">
-                                Service / Freelance
-                            </option>
+                            <option value="house_rent">House Rent</option>
+                            <option value="employment">Employment</option>
+                            <option value="service">Service / Freelance</option>
                         </select>
                     </div>
 
-                    <!-- Document Upload -->
                     <div class="mb-3">
-                        <label
-                            for="agreementDocument"
-                            class="form-label"
-                        >
+                        <label for="agreementDocument" class="form-label">
                             Select Document
                         </label>
-
                         <input
                             type="file"
                             id="agreementDocument"
@@ -106,138 +72,19 @@
                             accept=".pdf,.docx"
                             required
                         >
-
                         <div class="form-text">
                             Upload a PDF or Word document.
-                            Scanned PDFs requiring OCR
-                            are not supported yet.
+                            Scanned PDFs requiring OCR are not supported yet.
                         </div>
                     </div>
 
-                    <!-- Button 1: Extract text only -->
-                    <button
-                        type="submit"
-                        class="btn btn-outline-primary w-100 mb-2"
-                    >
-                        Extract Document Text
-                    </button>
-
-                    <!-- Button 2: AI document analysis -->
-                    <button
-                        type="submit"
-                        formaction="/intake/analyze"
-                        class="btn btn-success w-100"
-                    >
-                        Analyze Document with AI
+                    <button type="submit" class="btn btn-success w-100">
+                        Analyse Agreement
                     </button>
 
                 </form>
             </div>
         </div>
-
-
-        <!-- ================================= -->
-        <!-- FORM 2: PASTE AGREEMENT TEXT      -->
-        <!-- ================================= -->
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-body p-4">
-
-                <h4 class="fw-bold mb-3">
-                    Or Paste Agreement Text
-                </h4>
-
-                <p class="text-muted">
-                    Paste an agreement written in
-                    Bangla or English.
-                </p>
-
-                <form
-                    action="/reviews/preview"
-                    method="POST"
-                >
-
-                    <!-- Agreement Type -->
-                    <div class="mb-3">
-                        <label
-                            for="textAgreementType"
-                            class="form-label"
-                        >
-                            Agreement Type
-                        </label>
-
-                        <select
-                            id="textAgreementType"
-                            name="agreement_type"
-                            class="form-select"
-                            required
-                        >
-                            <option value="house_rent">
-                                House Rent
-                            </option>
-
-                            <option value="employment">
-                                Employment
-                            </option>
-
-                            <option value="service">
-                                Service / Freelance
-                            </option>
-                        </select>
-                    </div>
-
-                    <!-- Agreement Text -->
-                    <div class="mb-3">
-                        <label
-                            for="agreementText"
-                            class="form-label"
-                        >
-                            Agreement Text
-                        </label>
-
-                        <textarea
-                            id="agreementText"
-                            name="agreement_text"
-                            class="form-control"
-                            rows="10"
-                            maxlength="20000"
-                            placeholder="Paste your agreement here..."
-                            required
-                        >{{ agreement_text | default('', true) }}</textarea>
-
-                        <div class="form-text">
-                            Text preview supports up to
-                            20,000 characters.
-                            AI analysis currently supports
-                            up to 6,000 characters.
-                        </div>
-                    </div>
-
-                    <!-- Button 1: Preview text only -->
-                    <button
-                        type="submit"
-                        class="btn btn-outline-primary w-100 mb-2"
-                    >
-                        Preview Agreement
-                    </button>
-
-                    <!-- Button 2: AI text analysis -->
-                    <button
-                        type="submit"
-                        formaction="/intake/analyze"
-                        class="btn btn-success w-100"
-                    >
-                        Analyze Text with AI
-                    </button>
-
-                </form>
-            </div>
-        </div>
-
-
-        <!-- ================================= -->
-        <!-- PRIVACY AND LEGAL NOTICE          -->
-        <!-- ================================= -->
 
         <div class="alert alert-light border">
 
@@ -246,20 +93,15 @@
             </h6>
 
             <p class="small mb-2">
-                Tor Lawyer is currently in development.
-                AI analysis only identifies agreement
-                information and extracts clauses.
-                Legal risk analysis and verification
-                against Bangladesh law are not active yet.
+                Tor Lawyer is in development. Its analysis is AI assistance
+                based on legal sources that are pending legal review; it is
+                not legal advice.
             </p>
 
             <p class="small mb-0">
-                Please use fictional or non-confidential
-                agreements for testing until private
-                storage, authentication and additional
-                security protections are implemented.
-                Tor Lawyer is not a substitute for
-                advice from a licensed lawyer.
+                Please use fictional or non-confidential agreements for
+                testing. Tor Lawyer is not a substitute for advice from a
+                licensed lawyer.
             </p>
 
         </div>

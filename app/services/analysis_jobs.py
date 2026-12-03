@@ -82,8 +82,10 @@ class IntakeStore:
 class AnalysisJob:
     job_id: str
     intake_id: str
-    status: str = "queued"          # queued | running | done | failed
-    phase: str = "analysing"        # analysing (Agent 2) | verifying (Agent 3)
+    # queued | running | needs_role (paused) | done | failed | expired
+    status: str = "queued"
+    # reading (Agent 1 + retrieval) | role | checking (Agent 2) | finishing (Agent 3)
+    phase: str = "reading"
     user_role: str | None = None    # chosen on the intake page (or Agent 1's)
     role_note: str | None = None    # party_roles.role_note (who the user is)
     role_context: dict | None = None  # party_roles.role_context (labels, names)
@@ -94,18 +96,32 @@ class AnalysisJob:
     analysis_input: object = None   # LegalAnalysisInput
     created: float = field(default_factory=time.monotonic)
     task: asyncio.Task | None = None
+    # The one role question (analysis_flow)
+    intake: object = None           # Agent 1's result (agreement summary)
+    role_options: list | None = None
+    role_event: asyncio.Event | None = None
+    role_choice: str | None = None
 
     def public(self) -> dict:
         return {
             "job_id": self.job_id,
             "status": self.status,
             "phase": self.phase,
+            "progress": _progress(self),
+            "role_options": ([{"value": o["value"], "text": o["text"]}
+                              for o in self.role_options]
+                             if self.status == "needs_role" and self.role_options else None),
             "done": self.done,
             "total": self.total,
             "error": self.error,
             "result": (self.result.model_dump(mode="json")
                        if self.result is not None else None),
         }
+
+
+def _progress(job) -> dict:
+    from app.services.analysis_flow import progress_view
+    return progress_view(job)
 
 
 class JobBusy(Exception):
@@ -218,10 +234,35 @@ class JobStore:
         job.task = asyncio.create_task(self._run(job, stored, runner))
         return job
 
-    async def _run(self, job: AnalysisJob, stored: StoredIntake, runner):
+    def start_flow(self, key: str, flow, runner) -> AnalysisJob:
+        """
+        One job for the simplified flow (upload -> ... -> results). `key`
+        identifies the input (a stored intake id or a fresh upload id); a
+        repeated request for the same key returns the same job.
+        `runner(job, flow)` does the work.
+        """
+        self._purge()
+        for job in self._jobs.values():
+            if job.intake_id == key and job.status not in ("failed", "expired"):
+                return job
+        active = sum(1 for j in self._jobs.values() if j.status in ("queued", "running"))
+        if active >= self.max_active:
+            raise JobBusy()
+        job = AnalysisJob(job_id=uuid.uuid4().hex, intake_id=key)
+        self._jobs[job.job_id] = job
+        job.task = asyncio.create_task(self._run(job, flow, runner))
+        return job
+
+    async def _run(self, job: AnalysisJob, stored, runner):
+        from app.services.analysis_flow import EXPIRED_MESSAGE, RoleExpired
+
         try:
             await runner(job, stored)
             job.status = "done"
+        except RoleExpired:
+            job.status = "expired"
+            job.error = EXPIRED_MESSAGE
+            return
         except Exception as error:
             # Type only: messages may quote agreement text
             logger.error("Agent 2 job failed (%s).", type(error).__name__)
@@ -234,44 +275,3 @@ class JobStore:
             # The result is still shown from memory
             logger.error("Analysis result could not be saved (%s).",
                          type(error).__name__)
-
-
-async def run_agent2(job: AnalysisJob, stored: StoredIntake, *, limiter=None,
-                     repository=None, chat=None, verifier_chat=None) -> None:
-    """
-    Agent 2 input (existing contract) -> analysis -> Agent 3 independent
-    check, in one background job, with progress for both phases.
-    """
-    from app.agents import legal_analysis, verifier
-    from app.services.review_pipeline import prepare_legal_analysis_input
-
-    job.status = "running"
-    data = await prepare_legal_analysis_input(
-        stored.intake, stored.agreement_text,
-        mode=legal_analysis.agent2_evidence_mode(),
-        limiter=limiter, repository=repository)
-    if job.user_role:
-        # The role the user chose on the intake page (Agent 1 unchanged)
-        data = data.model_copy(update={
-            "user_role": job.user_role,
-            "missing_information": [m for m in data.missing_information
-                                    if m.kind != "user_role"],
-        })
-    if job.role_note:
-        data = data.model_copy(update={"user_role_note": job.role_note,
-                                       "user_role_context": job.role_context})
-    job.analysis_input = data
-    job.total = len(data.clauses)
-
-    def progress(done, total):
-        job.done, job.total = done, total
-
-    result = await legal_analysis.analyse_agreement(
-        data, limiter=limiter, chat=chat, progress=progress)
-
-    if verifier.verifier_enabled():
-        job.phase, job.done, job.total = "verifying", 0, len(result.findings)
-        result = await verifier.verify_result(
-            result, data, repository=repository, limiter=limiter,
-            chat=verifier_chat, progress=progress)
-    job.result = result

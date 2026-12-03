@@ -435,8 +435,7 @@ def apply_verification(finding: Finding, data: LegalAnalysisInput, issues, probl
             reason = (reply.reason if reply and reply.reason else
                       "the section does not say what the finding claims")
         if reason:
-            removed.append(DroppedCitation(section_id=basis.section_id,
-                                           reason=f"Second check: {reason}"))
+            removed.append(DroppedCitation(section_id=basis.section_id, reason=reason))
             notes.append(NOTE_CITATION_REMOVED.format(reason=reason))
         else:
             kept.append(basis)
@@ -624,7 +623,6 @@ def mark_failed(result: AnalysisResult, model: str | None) -> AnalysisResult:
         "findings": findings, "verification_status": "failed",
         "verification_summary": "Second check: could not run.",
         "verifier_model": model,
-        "limitations": result.limitations + [FAILED_NOTE],
     })
 
 

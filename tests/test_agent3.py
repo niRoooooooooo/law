@@ -324,7 +324,9 @@ def _one(outcome, level="red", how="Section 10 bars a deposit on top of rent."):
 def test_unsupported_or_unrelated_citation_is_removed(support):
     out = _one(ok([(sid(1), support, "")], reason="Section 10 says nothing about returning deposits."))
     assert out.legal_basis == [] and out.risk_level == "yellow"
-    assert out.verification.removed_citations[0].reason.startswith("Second check:")
+    # The reason never mentions the internal check (users may see it)
+    assert "second check" not in out.verification.removed_citations[0].reason.lower()
+    assert out.verification.removed_citations[0].reason
     assert out.dropped_citations[-1].section_id == sid(1)
 
 
@@ -413,10 +415,14 @@ def test_total_failure_keeps_agent2_results_with_a_note():
                                           chat=FakeVerifier(), model="fake"))
     assert out.verification_status == "failed"
     assert out.findings[0].risk_level == "red" and out.findings[0].legal_basis == f.legal_basis
-    assert v.FAILED_NOTE in out.limitations
+    # Logged only: Agent 2's results are shown normally, with no note
+    assert v.FAILED_NOTE not in out.limitations
     assert out.findings[0].verification.status == "not_checked"
-    context = analysis_view.build_results_context(out, data)
-    assert context["verification_failed"] is True
+    from app.config import templates
+    html = templates.get_template("legal_analysis/results.html").render(
+        request=None, **analysis_view.build_results_context(out, data))
+    assert "Avoid signing as written" in html
+    assert "second check" not in html.lower()
 
 
 # ------------------------------------------
@@ -450,12 +456,17 @@ def test_summary_line_and_rendered_badges():
     assert result.verification_summary == (
         "Second check: 1 confirmed, 1 adjusted, 1 checked by rules only.")
     from app.config import templates
+    # Users never see the internal check ...
     html = templates.get_template("legal_analysis/results.html").render(
         request=None, **analysis_view.build_results_context(result, data))
-    assert "Second check: 1 confirmed, 1 adjusted, 1 checked by rules only." in html
-    assert "✅ Checked: citation supports this finding" in html
-    assert "⚠️ Adjusted after a second check</strong> — Originally: Red" in html
-    assert "Pending — Agent 3 not implemented" not in html
+    for hidden in ("Second check", "second check", "Checked:", "Adjusted after",
+                   "Originally:", "✅", "⚠️", "🔎", "⚪", "⏸", "Agent 3", "verifier"):
+        assert hidden not in html, hidden
+    # ... except in the local-only debug view
+    debug = templates.get_template("legal_analysis/results.html").render(
+        request=None, **analysis_view.build_results_context(result, data, debug=True))
+    assert "✅ Checked: citation supports this finding" in debug
+    assert "⚠️ Adjusted after a second check</strong> — Originally: Red" in debug
 
 
 def test_job_runs_agent2_then_agent3(monkeypatch):
@@ -477,19 +488,17 @@ def test_job_runs_agent2_then_agent3(monkeypatch):
         started = client.post("/legal-analysis/jobs", data={"intake_id": intake_id},
                               headers={"Accept": "application/json"}).json()
         status = _wait_done(client, started["status_url"])
-        assert status["status"] == "done" and status["phase"] == "verifying"
+        assert status["status"] == "done" and status["phase"] == "finishing"
         assert status["result"]["verification_status"] == "done"
         html = client.get(started["view_url"]).text
-    assert "Second check:" in html
+    assert "Second check:" not in html               # runs silently
 
 
-def test_progress_text_for_the_second_check():
-    from app.config import templates
-    html = templates.get_template("legal_analysis/results.html").render(
-        request=None, flag_meta=analysis_view.FLAG_META,
-        job={"job_id": "x", "status": "running", "phase": "verifying", "done": 2,
-             "total": 9, "error": None, "status_url": "/x"})
-    assert "Double-checking findings 2 of 9…" in html
+def test_progress_text_for_the_last_step():
+    from app.services.analysis_flow import progress_view
+    from types import SimpleNamespace
+    job = SimpleNamespace(status="running", phase="finishing", done=2, total=9)
+    assert progress_view(job) == {"text": "Finishing up…", "percent": 95}
 
 
 def test_j_headline_saying_you_lose_on_an_other_side_duty_is_corrected():

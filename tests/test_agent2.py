@@ -478,9 +478,11 @@ def test_progress_page_while_running():
     from app.config import templates
     html = templates.get_template("legal_analysis/results.html").render(
         request=None, flag_meta=analysis_view.FLAG_META,
-        job={"job_id": "x", "status": "running", "done": 1, "total": 4,
-             "error": None, "status_url": "/legal-analysis/jobs/x"})
-    assert 'id="la-progress"' in html and "Analysing clause 1 of 4" in html
+        job={"job_id": "x", "status": "running", "phase": "checking", "done": 1,
+             "total": 4, "error": None, "status_url": "/legal-analysis/jobs/x",
+             "progress_text": "Checking each clause… (1 of 4)", "percent": 45})
+    assert 'id="la-progress"' in html and "Checking each clause… (1 of 4)" in html
+    assert "width: 45%" in html
 
 
 def test_unknown_or_expired_ids_and_remote_access(monkeypatch):
@@ -515,17 +517,31 @@ def _fake_intake_unknown_role(monkeypatch):
     monkeypatch.setattr(intake_route, "run_intake_agent", fake_agent)
 
 
-def _wait_done(client, status_url):
+def _wait_done(client, status_url, stop=("done", "failed", "expired")):
     status = {}
     for _ in range(200):
         status = client.get(status_url).json()
-        if status["status"] in ("done", "failed"):
+        if status["status"] in stop:
             break
         time.sleep(0.05)
     return status
 
 
+def _answer_role(client, status_url, choice):
+    """Wait for the one role question, answer it, wait for the results."""
+    asked = _wait_done(client, status_url, stop=("needs_role", "done", "failed"))
+    assert asked["status"] == "needs_role", asked
+    job_id = status_url.rsplit("/", 1)[-1]
+    answered = client.post(f"/legal-analysis/jobs/{job_id}/role", data={"choice": choice},
+                           follow_redirects=False)
+    assert answered.status_code == 303
+    return asked, _wait_done(client, status_url)
+
+
 def test_role_is_asked_when_unknown_and_passed_to_agent2(monkeypatch):
+    """(Updated for the simplified flow) the role is asked ONCE, on the
+    progress page, with one option per party; the intake page has no
+    role input any more."""
     _fake_intake_unknown_role(monkeypatch)
     chat = FakeChat({"findings": [model_finding("clause-1", "red"),
                                   model_finding("clause-2", "green")]},
@@ -535,29 +551,34 @@ def test_role_is_asked_when_unknown_and_passed_to_agent2(monkeypatch):
     with make_client(client_host="127.0.0.1") as client:
         page = client.post("/intake/analyze", data={
             "agreement_type": "house_rent", "agreement_text": AGREEMENT}).text
-        assert 'name="user_role"' in page and "required" in page
-        for label in ("Tenant", "Landlord", "I am Mr. Arif Hasan", "I am Ms. Nila Rahman"):
-            assert label in page
+        assert 'name="user_role"' not in page and 'name="party_label"' not in page
         intake_id = page.split('name="intake_id" value="')[1].split('"')[0]
-
-        # A role that was not offered (or none): refused, nothing started
-        # (one request only: AI paths are rate limited to 3 per 10 min)
-        refused = client.post("/legal-analysis/jobs",
-                              data={"intake_id": intake_id, "user_role": "judge"},
-                              headers={"Accept": "application/json"})
-        assert refused.status_code == 400
-        assert chat.calls == []
-
-        started = client.post("/legal-analysis/jobs",
-                              data={"intake_id": intake_id, "user_role": "tenant"},
+        started = client.post("/legal-analysis/jobs", data={"intake_id": intake_id},
                               headers={"Accept": "application/json"})
         assert started.status_code == 202
-        status = _wait_done(client, started.json()["status_url"])
+        status_url = started.json()["status_url"]
+        asked = _wait_done(client, status_url, stop=("needs_role", "done"))
+        assert asked["status"] == "needs_role"
+        # Names not in the text: labels by Agent 1's order
+        assert [o["text"] for o in asked["role_options"]] == [
+            "First Party — Mr. Arif Hasan", "Second Party — Ms. Nila Rahman",
+            "I'm not either party (just checking)"]
+        view = client.get(started.json()["view_url"]).text
+        assert "Which side are you in this agreement?" in view
+        assert view.count('name="choice"') == 3
+        job_id = status_url.rsplit("/", 1)[-1]
+        refused = client.post(f"/legal-analysis/jobs/{job_id}/role", data={"choice": "judge"})
+        assert refused.status_code == 400
+        assert chat.calls == []
+        client.post(f"/legal-analysis/jobs/{job_id}/role", data={"choice": "party-1"},
+                    follow_redirects=False)
+        status = _wait_done(client, status_url)
         assert status["status"] == "done", status
-        assert status["result"]["user_role"] == "Tenant"
+        assert status["result"]["user_role"] == "Second Party — Ms. Nila Rahman"
 
     payload = json.loads(chat.calls[0]["messages"][1]["content"])
-    assert payload["agreement"]["user_role"] == "Tenant"
+    assert payload["agreement"]["user_role"] == "Second Party — Ms. Nila Rahman"
+    assert "called 'Second Party'" in payload["agreement"]["role_note"]
 
 
 def test_known_role_shows_no_role_question(monkeypatch):
@@ -1431,21 +1452,25 @@ def test_role_label_reaches_the_prompts(monkeypatch):
     with make_client(client_host="127.0.0.1") as client:
         page = client.post("/intake/analyze", data={
             "agreement_type": "service", "agreement_text": HIRE_TEXT}).text
-        assert "called “First Party” in the agreement" in page
         intake_id = page.split('name="intake_id" value="')[1].split('"')[0]
-        started = client.post("/legal-analysis/jobs",
-                              data={"intake_id": intake_id, "user_role": "party-0"},
+        started = client.post("/legal-analysis/jobs", data={"intake_id": intake_id},
                               headers={"Accept": "application/json"})
         assert started.status_code == 202
-        assert _wait_done(client, started.json()["status_url"])["status"] == "done"
+        asked, done = _answer_role(client, started.json()["status_url"], "party-0")
+        # The agreement's own labels, with clean short names
+        assert [o["text"] for o in asked["role_options"]][:2] == [
+            "First Party — Mr. Alpha Bravo", "Second Party — Mr. Oscar Quebec"]
+        assert done["status"] == "done"
     clause_payload = json.loads(chat.calls[0]["messages"][1]["content"])
     assert "called 'First Party'" in clause_payload["agreement"]["role_note"]
+    assert "Mr. Alpha Bravo" in clause_payload["agreement"]["role_note"]
     check_payload = json.loads(chat.calls[2]["messages"][1]["content"])
     assert "called 'First Party'" in check_payload["role_note"]
 
 
 def test_second_dropdown_when_no_label_is_found(monkeypatch):
-    # Names that never appear in the text: no label can be found
+    """(Updated) no second dropdown any more: when the agreement gives no
+    label, the one question uses First / Second Party by Agent 1's order."""
     _fake_hire_intake(monkeypatch, parties=["Unlisted Person One", "Unlisted Person Two"])
     chat = FakeChat({"findings": [model_finding("clause-1", "green")]},
                     {"findings": [model_finding("clause-2", "green")]},
@@ -1454,20 +1479,14 @@ def test_second_dropdown_when_no_label_is_found(monkeypatch):
     with make_client(client_host="127.0.0.1") as client:
         page = client.post("/intake/analyze", data={
             "agreement_type": "service", "agreement_text": HIRE_TEXT}).text
-        assert 'name="party_label"' in page and "In this agreement, you are called:" in page
-        for label in ("First Party", "Second Party"):
-            assert f'<option value="{label}">' in page
+        assert 'name="party_label"' not in page
         intake_id = page.split('name="intake_id" value="')[1].split('"')[0]
-        refused = client.post("/legal-analysis/jobs",
-                              data={"intake_id": intake_id, "user_role": "party-1"},
+        started = client.post("/legal-analysis/jobs", data={"intake_id": intake_id},
                               headers={"Accept": "application/json"})
-        assert refused.status_code == 400
-        started = client.post("/legal-analysis/jobs",
-                              data={"intake_id": intake_id, "user_role": "party-1",
-                                    "party_label": "Second Party"},
-                              headers={"Accept": "application/json"})
-        assert started.status_code == 202
-        assert _wait_done(client, started.json()["status_url"])["status"] == "done"
+        asked, done = _answer_role(client, started.json()["status_url"], "party-1")
+        assert [o["text"] for o in asked["role_options"]][:2] == [
+            "First Party — Unlisted Person One", "Second Party — Unlisted Person Two"]
+        assert done["status"] == "done"
     note = json.loads(chat.calls[0]["messages"][1]["content"])["agreement"]["role_note"]
     assert "called 'Second Party'" in note and "Unlisted Person Two" in note
 

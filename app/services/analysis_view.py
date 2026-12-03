@@ -289,7 +289,46 @@ def affected_party(data: LegalAnalysisInput) -> str:
     return f"You — {short_name(role)}"
 
 
-def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> dict:
+LANGUAGE_LABELS = {"bn": "Bangla", "en": "English", "mixed": "Bangla and English",
+                   "unknown": "Not detected"}
+
+
+_ROLE_QUESTION = __import__("re").compile(
+    r"which (?:party|side)|do you represent|your role|are you the", __import__("re").IGNORECASE)
+
+
+def agreement_summary(data: LegalAnalysisInput, intake=None) -> dict:
+    """Agent 1's extraction for the optional "See agreement summary"
+    section (short party names, full details under a toggle)."""
+    from app.services.party_roles import short_party_name
+
+    context = data.user_role_context or {}
+    if context.get("label"):
+        you_are = (f"{context['label']} — {context['name']}" if context.get("name")
+                   else context["label"])
+    else:
+        you_are = data.user_role if data.user_role not in ("", "unknown") else "Not provided"
+    questions = [c.question for c in data.clarifications] or list(
+        getattr(intake, "clarification_questions", []) or [])
+    # The user's side was already answered by the one role question
+    questions = [q for q in questions if not _ROLE_QUESTION.search(q)]
+    return {
+        "agreement_type": TYPE_LABELS.get(data.agreement_type, data.agreement_type),
+        "language": LANGUAGE_LABELS.get(data.agreement_language, data.agreement_language),
+        "parties": [{"short": short_party_name(p), "full": " ".join(p.split())}
+                    for p in data.parties],
+        "you_are": you_are,
+        "clauses": [{"title": c.title, "text": c.exact_text} for c in data.clauses],
+        "questions": questions,
+    }
+
+
+def build_results_context(result: AnalysisResult, data: LegalAnalysisInput,
+                          intake=None, debug: bool = False) -> dict:
+    """
+    Results page context. The internal check (Agent 3) is applied to the
+    findings but never shown, except with the local-only debug view.
+    """
     evidence_by_id = {c.clause_id: c for c in data.evidence.clauses}
     all_items = {i.section_id: i for c in data.evidence.clauses
                  for i in c.retrieved_evidence}
@@ -335,8 +374,8 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
             "recommendation": finding.recommendation,
             "suggested_amendment": finding.suggested_wording,
             "legal_evidence": _evidence_rows(finding, supplied, closest),
-            "verification_status": verification_badge(finding)["text"],
-            "verification": verification_badge(finding),
+            "verification_status": None,
+            "verification": verification_badge(finding) if debug else None,
             "jurisdiction": _jurisdiction(data),
         })
 
@@ -369,10 +408,13 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
                 + (f"; {extra} agreement-level finding(s)" if extra else "")),
         },
         "verdict": overall_verdict(result),
-        "verification_summary": result.verification_summary,
-        "verification_failed": result.verification_status == "failed",
+        "agreement_summary": agreement_summary(data, intake),
+        "debug_verification": ({"summary": result.verification_summary or
+                                f"Internal check: {result.verification_status}"}
+                               if debug else None),
         "overall_summary": result.overall_summary,
-        "overall_limitations": result.limitations,
+        "overall_limitations": [item for item in result.limitations
+                                if not _ROLE_QUESTION.search(item)],
         "flag_types": flags,
         "flag_meta": FLAG_META,
         "findings_by_flag": grouped,

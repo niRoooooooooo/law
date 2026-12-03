@@ -23,18 +23,16 @@
                 fetch(url, { cache: "no-store", credentials: "same-origin" })
                     .then(function (response) { return response.json(); })
                     .then(function (job) {
-                        if (job.status === "done" || job.status === "failed") {
+                        if (job.status !== "queued" && job.status !== "running") {
+                            // done, failed, expired or the role question
                             window.location.reload();
                             return;
                         }
-                        if (job.total && text) {
-                            text.textContent = (job.phase === "verifying"
-                                ? "Double-checking findings " + job.done + " of " + job.total + "…"
-                                : "Analysing clause " + job.done + " of " + job.total + "…");
+                        if (job.progress && text) {
+                            text.textContent = job.progress.text;
                         }
-                        if (job.total && bar) {
-                            bar.style.width =
-                                Math.max(3, Math.round(100 * job.done / job.total)) + "%";
+                        if (job.progress && bar) {
+                            bar.style.width = Math.max(3, job.progress.percent) + "%";
                         }
                         window.setTimeout(poll, 3000);
                     })

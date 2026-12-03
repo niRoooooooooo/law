@@ -17,26 +17,38 @@
         <h2 class="mb-3">Legal Analysis Results</h2>
 
         {% if job %}
-        {# Analysis still running (or failed): progress, polled by legal_analysis.js #}
+        {# One job: reading -> role question -> checking -> finishing (polled by legal_analysis.js) #}
         <section class="card p-4 mb-4 la-progress" id="la-progress"
                  data-status-url="{{ job.status_url }}"
                  data-status="{{ job.status }}" aria-live="polite">
             {% if job.status == "failed" %}
             <div class="alert alert-danger mb-0" role="alert">{{ job.error }}</div>
+            <a class="btn btn-primary mt-3" href="/review">Upload an agreement</a>
+            {% elif job.status == "expired" %}
+            <div class="alert alert-warning mb-0" role="alert">{{ job.error }}</div>
+            <a class="btn btn-primary mt-3" href="/review">Upload again</a>
+            {% elif job.status == "needs_role" and job.role_options %}
+            <form method="POST" action="{{ job.role_url }}" class="la-role-question">
+                <h3 class="h5 mb-3">{{ job.role_question }}</h3>
+                {% for option in job.role_options %}
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="radio" name="choice"
+                           id="la-role-{{ loop.index }}" value="{{ option.value }}" required>
+                    <label class="form-check-label" for="la-role-{{ loop.index }}">{{ option.text }}</label>
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-success mt-2">Continue</button>
+            </form>
             {% else %}
-            <p class="mb-2" id="la-progress-text">
-                {% if job.status == "queued" %}Waiting to start…
-                {% elif job.phase == "verifying" %}Double-checking findings {{ job.done }} of {{ job.total or "…" }}…
-                {% else %}Analysing clause {{ job.done }} of {{ job.total or "…" }}…{% endif %}
-            </p>
-            <div class="progress" role="progressbar" aria-label="Analysis progress"
-                 aria-valuemin="0" aria-valuemax="{{ job.total or 1 }}" aria-valuenow="{{ job.done }}">
+            <p class="mb-2" id="la-progress-text">{{ job.progress_text }}</p>
+            <div class="progress" role="progressbar" aria-label="Progress"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.percent }}">
                 <div class="progress-bar progress-bar-striped progress-bar-animated" id="la-progress-bar"
-                     style="width: {{ ((job.done / job.total) * 100) | round if job.total else 3 }}%"></div>
+                     style="width: {{ job.percent }}%"></div>
             </div>
             <p class="small text-muted mt-2 mb-0">
-                The local AI model reviews each clause in turn; this can take
-                several minutes. This page updates automatically.
+                This runs on this computer and can take several minutes.
+                This page updates automatically.
             </p>
             {% endif %}
         </section>

@@ -50,7 +50,7 @@
                         <strong>{{ meta.future_label }}:</strong> {{ finding.future_implication }}
                     </span>
                     {% endif %}
-                    {% if finding.verification and finding.verification.status in ["adjusted", "closer_look", "not_checked"] %}
+                    {% if finding.verification and finding.verification.status in ["adjusted", "closer_look", "not_checked"] %}{# debug view only #}
                     <span class="la-finding-line la-verification-line">
                         <strong>{{ finding.verification.icon }} {{ finding.verification.text }}</strong>{% if finding.verification.originally %} — Originally: {{ finding.verification.originally }}{% endif %}{% if finding.verification.reason %}. {{ finding.verification.reason }}{% endif %}
                     </span>

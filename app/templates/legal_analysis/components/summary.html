@@ -6,41 +6,73 @@
 </section>
 {% endif %}
 
-<div class="alert alert-warning la-demo-notice" role="note">
-    <strong>{{ demo_notice }}</strong>
-</div>
-
 <section class="card p-4 mb-4 la-summary" aria-labelledby="la-summary-title">
-    <h3 class="h5 mb-3" id="la-summary-title">{{ agreement.title }}</h3>
-
-    <dl class="row mb-0 la-summary-list">
-        <dt class="col-sm-5 col-md-4">Agreement type</dt>
-        <dd class="col-sm-7 col-md-8">{{ agreement.agreement_type }}</dd>
-
-        <dt class="col-sm-5 col-md-4">Country / jurisdiction</dt>
-        <dd class="col-sm-7 col-md-8">{{ agreement.jurisdiction }}</dd>
-
-        <dt class="col-sm-5 col-md-4">Your role</dt>
-        <dd class="col-sm-7 col-md-8">{{ agreement.user_role or "Not provided" }}</dd>
-
-        <dt class="col-sm-5 col-md-4">Extracted clauses</dt>
-        <dd class="col-sm-7 col-md-8">{{ agreement.total_clauses }}</dd>
-
-        <dt class="col-sm-5 col-md-4">Analyzed clauses</dt>
-        <dd class="col-sm-7 col-md-8">{{ agreement.analysed_clauses }}</dd>
-
-        <dt class="col-sm-5 col-md-4">Analysis status</dt>
-        <dd class="col-sm-7 col-md-8">{{ agreement.analysis_status }}</dd>
-    </dl>
-
-    {% if verification_summary %}
-    <p class="mt-3 mb-0 la-verification-summary"><strong>{{ verification_summary }}</strong>
-        {% if verification_failed %}<span class="text-danger">The second check did not run; these results were not independently checked.</span>{% endif %}</p>
-    {% endif %}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <h3 class="h5 mb-0" id="la-summary-title">{{ "Overall summary" if overall_summary else agreement.title }}</h3>
+        {% if agreement_summary %}
+        <a class="btn btn-sm btn-outline-primary la-summary-button" href="#la-agreement-summary"
+           onclick="document.getElementById('la-agreement-summary').open = true;">See agreement summary</a>
+        {% endif %}
+    </div>
 
     {% if overall_summary %}
-    <h4 class="h6 mt-3 mb-1">Overall summary</h4>
-    <p class="mb-0 la-overall-summary">{{ overall_summary }}</p>
+    <p class="mt-2 mb-0 la-overall-summary">{{ overall_summary }}</p>
+    {% endif %}
+
+    <p class="small text-muted mt-2 mb-0 la-demo-notice">{{ demo_notice }}</p>
+
+    {% if agreement_summary %}
+    <details class="mt-3 la-agreement-summary" id="la-agreement-summary">
+        <summary class="fw-semibold">Agreement summary</summary>
+        <dl class="row mt-3 mb-0 la-summary-list">
+            <dt class="col-sm-5 col-md-4">Agreement type</dt>
+            <dd class="col-sm-7 col-md-8">{{ agreement_summary.agreement_type }}</dd>
+
+            <dt class="col-sm-5 col-md-4">Language</dt>
+            <dd class="col-sm-7 col-md-8">{{ agreement_summary.language }}</dd>
+
+            <dt class="col-sm-5 col-md-4">Country / jurisdiction</dt>
+            <dd class="col-sm-7 col-md-8">{{ agreement.jurisdiction }}</dd>
+
+            <dt class="col-sm-5 col-md-4">You are</dt>
+            <dd class="col-sm-7 col-md-8">{{ agreement_summary.you_are }}</dd>
+
+            <dt class="col-sm-5 col-md-4">Parties</dt>
+            <dd class="col-sm-7 col-md-8">
+                {% for party in agreement_summary.parties %}
+                <div class="mb-1">{{ party.short }}
+                    {% if party.full != party.short %}
+                    <details class="d-inline small"><summary class="text-muted">Full details</summary>{{ party.full }}</details>
+                    {% endif %}
+                </div>
+                {% else %}<span class="text-muted">No parties identified.</span>{% endfor %}
+            </dd>
+
+            <dt class="col-sm-5 col-md-4">Clauses found</dt>
+            <dd class="col-sm-7 col-md-8">{{ agreement.total_clauses }}</dd>
+        </dl>
+
+        <h4 class="h6 mt-3">Clauses (exact text)</h4>
+        <ol class="small la-summary-clauses">
+            {% for clause in agreement_summary.clauses %}
+            <li class="mb-2"><strong>{{ clause.title }}</strong><br>{{ clause.text }}</li>
+            {% endfor %}
+        </ol>
+
+        {% if agreement_summary.questions %}
+        <h4 class="h6 mt-3">Questions you may want to check (for information)</h4>
+        <ul class="small mb-0">
+            {% for question in agreement_summary.questions %}<li>{{ question }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+    </details>
+    {% endif %}
+
+    {% if debug_verification %}
+    <div class="alert alert-secondary small mt-3 mb-0" role="note">
+        <strong>Debug (local only):</strong> {{ debug_verification.summary }}<br>
+        {{ agreement.analysis_status }}
+    </div>
     {% endif %}
 
     {% if overall_limitations %}

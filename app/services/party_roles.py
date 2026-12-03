@@ -57,18 +57,57 @@ def _nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text or "")
 
 
+# Where the name ends in Agent 1's party text (relation, address, ID,
+# age ...). English words need word boundaries; Bangla ones do not.
+_NAME_END_EN = (r"son of|daughter of|wife of|husband of|s\s*/\s*o|d\s*/\s*o|w\s*/\s*o|"
+                r"c\s*/\s*o|father|mother|address|residing|resident of|of village|vill|"
+                r"nid|national id|age|owner of|proprietor of")
+_NAME_END = re.compile(
+    r"\b(?:" + _NAME_END_EN + r")\b|[,(;:]|"
+    r"পিতা|মাতা|স্বামী|স্ত্রী|ঠিকানা|সাং|গ্রাম|জাতীয় পরিচয়পত্র|বয়স|আইডি",
+    re.IGNORECASE)
+_DISPLAY_HONORIFIC = re.compile(
+    r"^(?:mr|mrs|ms|miss|dr|md|mohammad|জনাব|মোঃ|মোছাঃ|বেগম|শ্রী|শ্রীমতী)\.?\s+",
+    re.IGNORECASE)
+MAX_NAME_WORDS = 6
+
+
+def short_party_name(party: str) -> str:
+    """
+    The party's name without relations, address, ID or age:
+    'Makhan Lal Roy, son of …, address …' -> 'Makhan Lal Roy',
+    'Mr. Alpha Bravo S/O Charlie, Vill …' -> 'Mr. Alpha Bravo',
+    'মাখন লাল রায়, পিতা: …' -> 'মাখন লাল রায়'.
+    The honorific is kept for display (ignored for matching); at most
+    six words. Agent 1's text itself is never changed.
+    """
+    text = " ".join(_nfc(party).split())
+    honorific = _DISPLAY_HONORIFIC.match(text)
+    lead = honorific.group(0) if honorific else ""
+    body = text[len(lead):]
+    cut = _NAME_END.search(body)
+    if cut:
+        body = body[:cut.start()]
+    words = body.strip(" -–—").split()[:MAX_NAME_WORDS]
+    if not words:                                 # nothing before the cut
+        words = text.split()[:MAX_NAME_WORDS]
+        lead = ""
+    return (lead + " ".join(words)).strip()[:80]
+
+
 def short_name(party: str) -> str:
-    """'Mr. Oscar Papa Quebec, owner of …' -> 'Mr. Oscar Papa Quebec'."""
-    name = re.split(r",|\(|\bowner of\b|\bson of\b|\bdaughter of\b|\bwife of\b|\bআইডি\b",
-                    _nfc(party), maxsplit=1)[0]
-    return " ".join(name.split())[:80]
+    """Kept for existing callers: same as short_party_name."""
+    return short_party_name(party)
 
 
-def _name_pattern(party: str):
-    words = _HONORIFIC.sub("", short_name(party)).replace(".", " ").split()[:4]
+def _name_pattern(party: str, full: bool = False):
+    """Matches the party's name in the agreement text: the short name by
+    default, the first words of Agent 1's full text when `full`."""
+    source = " ".join(_nfc(party).split()) if full else short_party_name(party)
+    words = _HONORIFIC.sub("", source).replace(".", " ").replace(",", " ").split()[:4]
     if not words:
         return None
-    return re.compile(r"[\s.]+".join(re.escape(w) for w in words), re.IGNORECASE)
+    return re.compile(r"[\s.,]+".join(re.escape(w) for w in words), re.IGNORECASE)
 
 
 def _format_label(match: re.Match) -> str:
@@ -95,6 +134,9 @@ def label_for_party(party: str, others: list[str], text: str) -> str | None:
     text = _nfc(text)
     pattern = _name_pattern(party)
     match = pattern.search(text) if pattern else None
+    if match is None:                       # short name first, then full text
+        pattern = _name_pattern(party, full=True)
+        match = pattern.search(text) if pattern else None
     if match is None:
         return None
     # After the name, up to where another party's name starts
@@ -131,7 +173,19 @@ def label_for_party(party: str, others: list[str], text: str) -> str | None:
             return _format_label(last)
         word = last.group(1) or last.group(2)
         return word.title() if word.isascii() else word
+    # A bare role word directly before the name, honorific allowed
+    # ("বাড়িওয়ালা জনাব কাল্পনিক রহমান", "the Landlord Mr. X")
+    bare = _BARE_ROLE_BEFORE.search(before)
+    if bare:
+        word = bare.group(1)
+        return word.title() if word.isascii() else word
     return None
+
+
+_BARE_ROLE_BEFORE = re.compile(
+    r"(?:^|[\s(,])(?:the\s+)?(" + _ROLE_WORDS + r")\s*[:\-–]?\s*"
+    r"(?:(?:mr|mrs|ms|miss|dr|md|জনাব|মোঃ|মোছাঃ|শ্রী|শ্রীমতী)\.?\s*)?$",
+    re.IGNORECASE)
 
 
 def labels_in_text(text: str) -> list[str]:

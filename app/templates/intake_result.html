@@ -200,36 +200,7 @@
         {% if intake_id %}
         <form method="POST" action="/legal-analysis/jobs" class="d-inline">
             <input type="hidden" name="intake_id" value="{{ intake_id }}">
-            {% if role_choices %}
-            <div class="mb-3">
-                <label for="user-role" class="form-label">
-                    <strong>Your role in this agreement</strong>
-                    (needed before the analysis can start)
-                </label>
-                <select id="user-role" name="user_role" class="form-select"
-                        style="max-width: 28rem;" required>
-                    <option value="" selected disabled>Choose your role…</option>
-                    {% for option in role_choices %}
-                    <option value="{{ option.value }}">{{ option.label }}{% if option.agreement_label %} (called “{{ option.agreement_label }}” in the agreement){% endif %}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% if party_labels %}
-            <div class="mb-3">
-                <label for="party-label" class="form-label">
-                    In this agreement, you are called:
-                    <span class="text-muted small">(only needed when your choice above does not show what the agreement calls you)</span>
-                </label>
-                <select id="party-label" name="party_label" class="form-select"
-                        style="max-width: 28rem;">
-                    <option value="" selected>Not sure / found automatically</option>
-                    {% for label in party_labels %}
-                    <option value="{{ label }}">{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% endif %}
-            {% endif %}
+            {# Your side in the agreement is asked once, on the next page #}
             <button type="submit" class="btn btn-success me-2">
                 Analyse Agreement (red / yellow / green flags)
             </button>

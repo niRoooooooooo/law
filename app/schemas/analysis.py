@@ -122,6 +122,8 @@ class AnalysisResult(BaseModel):
     verifier_model: str | None = None
     verifier_seconds: float = 0.0
     verifier_calls: int = 0
+    # Model calls and seconds per agent for this job (logged; not shown)
+    timings: dict = Field(default_factory=dict)
     summary_source: Literal["model", "template"] = "template"
 
 
