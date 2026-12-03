@@ -8,8 +8,8 @@
 
     <title>Legal Sources Admin | {{ APP_NAME }}</title>
 
-    <link rel="stylesheet" href="/static/css/theme.css">
-    <link rel="stylesheet" href="/static/css/admin.css">
+    <link rel="stylesheet" href="{{ static_url('css/theme.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
     <style>
         * { box-sizing: border-box; }
 
@@ -164,8 +164,8 @@
             padding: 6px;
         }
 
-        .secondary-button { background: var(--tl-ink-soft); }
-        .secondary-button:hover { background: var(--tl-ink); }
+        .secondary-button { background: var(--tl-paper); color: var(--tl-burgundy); border: 1px solid var(--tl-gold); }
+        .secondary-button:hover { background: var(--tl-parchment-deep); color: var(--tl-burgundy-dark); border-color: var(--tl-burgundy); }
         .danger-button { background: var(--tl-risk-red); }
         .danger-button:hover { background: var(--tl-burgundy-dark); }
         button:disabled { background: var(--tl-parchment-deep); color: var(--tl-ink-soft); cursor: not-allowed; }

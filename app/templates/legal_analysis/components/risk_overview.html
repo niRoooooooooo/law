@@ -16,6 +16,7 @@
                 {{ counts[flag] }}<span class="visually-hidden"> finding{{ "" if counts[flag] == 1 else "s" }},</span>
             </span>
             <span class="la-card-tagline">{{ tile_labels[flag] }}</span>
+            <span class="la-card-showing" aria-hidden="true"><svg class="tl-icon" focusable="false"><use href="#i-check"></use></svg>Showing</span>
             <span class="la-card-action">
                 <span class="la-action-closed">View Findings</span>
                 <span class="la-action-open">Hide Findings</span>

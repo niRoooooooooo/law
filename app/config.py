@@ -44,9 +44,20 @@ class _BrandText:
         return str(escape(str(self)))
 
 
+def static_url(path: str) -> str:
+    """/static/<path>?v=<file mtime>: browsers fetch a fresh copy
+    whenever a stylesheet/script changes (no stale cached colours)."""
+    try:
+        version = int((BASE_DIR / "static" / path).stat().st_mtime)
+    except OSError:
+        return f"/static/{path}"
+    return f"/static/{path}?v={version}"
+
+
 templates.env.globals.update(
     APP_NAME=_BrandText("APP_NAME"),
     APP_TAGLINE=_BrandText("APP_TAGLINE"),
+    static_url=static_url,
 )
 
 
