@@ -4,7 +4,7 @@
 
     {% if finding.suggested_amendment %}
     <figure class="la-amendment mb-0">
-        <figcaption class="la-clause-caption">Suggested replacement wording</figcaption>
+        <figcaption class="la-clause-caption">{{ "Sample clause to add" if finding.kind == "missing" else "Suggested replacement wording" }}</figcaption>
         <blockquote class="la-quote la-amendment-quote mb-0">{{ finding.suggested_amendment }}</blockquote>
     </figure>
     {% endif %}

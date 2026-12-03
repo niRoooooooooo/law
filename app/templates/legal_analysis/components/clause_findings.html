@@ -26,7 +26,7 @@
                         <span class="la-chevron" aria-hidden="true"></span>
                     </span>
                     <span class="la-finding-ref">
-                        {% for clause in finding.original_clause %}Clause {{ clause.number }}{% if finding.clause_title and finding.clause_title != finding.title %}: {{ finding.clause_title }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+                        {% if finding.kind == "missing" %}Whole agreement — not covered by any clause{% elif finding.kind == "contradiction" %}Clause {{ finding.clause_references | join(", ") }} — clauses that disagree{% else %}{% for clause in finding.original_clause %}Clause {{ clause.number }}{% if finding.clause_title and finding.clause_title != finding.title %}: {{ finding.clause_title }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
                         {% if finding.page_references %}
                         — Page{{ "s" if finding.page_references|length > 1 else "" }}
                         {{ finding.page_references|join(", ") }}
@@ -50,9 +50,9 @@
                         <strong>{{ meta.future_label }}:</strong> {{ finding.future_implication }}
                     </span>
                     {% endif %}
-                    {% for line in finding.based_on %}
+                    {% for line in finding.source_lines or [] %}
                     <span class="la-finding-line la-based-on">
-                        <strong>Based on:</strong> {{ line }}
+                        {% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}
                     </span>
                     {% endfor %}
                 </button>
@@ -61,6 +61,9 @@
 
                     <section class="la-detail-block">
                         <h4 class="la-detail-title">Original Contractual Clause{{ "s" if finding.original_clause|length > 1 else "" }}</h4>
+                        {% if not finding.original_clause %}
+                        <p class="text-muted mb-0">This topic is not covered anywhere in the agreement.</p>
+                        {% endif %}
                         {% for clause in finding.original_clause %}
                         <figure class="la-clause mb-2">
                             <figcaption class="la-clause-caption">
@@ -84,7 +87,7 @@
                             <dt>Why this flag</dt>
                             <dd>{{ finding.detailed_reasoning.why }}</dd>
                             {% if finding.detailed_reasoning.obligations %}
-                            <dt>Contractual obligations</dt>
+                            <dt>{{ "The problem in the wording" if finding.kind else "Contractual obligations" }}</dt>
                             <dd>{{ finding.detailed_reasoning.obligations }}</dd>
                             {% endif %}
                             <dt>Affected party</dt>

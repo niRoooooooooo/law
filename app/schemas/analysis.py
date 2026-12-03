@@ -40,6 +40,10 @@ class DroppedCitation(BaseModel):
 class Finding(BaseModel):
     clause_id: str
     clause_title: str
+    # "clause": one clause; "contradiction" / "missing": agreement-level
+    # pass (clause_ids lists every clause involved; empty for missing)
+    kind: Literal["clause", "contradiction", "missing"] = "clause"
+    clause_ids: list[str] = Field(default_factory=list)
     risk_level: RiskLevel
     original_clause: str       # code: Agent 1's exact text
     # Plain headline of the issue (model; falls back to the clause title)
@@ -47,6 +51,8 @@ class Finding(BaseModel):
     # Exact clause words that caused the flag; code-verified against the
     # clause text, None when the model's quote was not found there
     trigger_quote: str | None = None
+    # Red / yellow: the specific issue in the wording (one sentence)
+    problem: str = ""
     risk_reason: str = ""
     # Red / yellow only: a realistic situation showing the harm
     example: str = ""
@@ -60,6 +66,9 @@ class Finding(BaseModel):
     confidence: Confidence = "low"
     limitations: list[str] = Field(default_factory=list)
     dropped_citations: list[DroppedCitation] = Field(default_factory=list)
+    # Display-only: closest related retrieved section when nothing was
+    # cited (never evidence, never supports a red)
+    closest_reference: str | None = None
     # "model", or "rule" for formal clauses decided by code (no model call)
     assessed_by: Literal["model", "rule"] = "model"
 
@@ -83,6 +92,9 @@ class AnalysisResult(BaseModel):
     user_role: str | None = None
     # Titles of analysed clauses with no accepted law section (admin note)
     coverage_gaps: list[str] = Field(default_factory=list)
+    # Agreement-level pass (contradictions, missing clauses)
+    agreement_check: Literal["done", "failed", "skipped"] = "skipped"
+    agreement_check_seconds: float = 0.0
     summary_source: Literal["model", "template"] = "template"
 
 
@@ -101,6 +113,8 @@ class ModelFinding(BaseModel):
     title: str = Field(default="", max_length=90)
     trigger_quote: str = Field(default="", max_length=200)
     risk_level: Literal["red", "yellow", "green"]
+    # Red / yellow: the specific issue in the wording; "" for green
+    problem: str = Field(default="", max_length=250)
     risk_reason: str = Field(min_length=1, max_length=400)
     example: str = Field(default="", max_length=400)
     future_consequence: str = Field(max_length=200)
@@ -113,3 +127,29 @@ class ModelFinding(BaseModel):
 
 class ModelBatchReply(BaseModel):
     findings: list[ModelFinding]
+
+
+# ------------------------------------------
+# Agreement-level pass (one call after the per-clause analysis)
+# ------------------------------------------
+
+class ModelContradiction(BaseModel):
+    clause_ids: list[str] = Field(min_length=2, max_length=6)
+    title: str = Field(max_length=90)
+    problem: str = Field(max_length=250)
+    risk_level: Literal["red", "yellow"]
+    example: str = Field(default="", max_length=400)
+    recommendation: str = Field(max_length=300)
+    suggested_wording: str = Field(default="", max_length=350)
+
+
+class ModelMissing(BaseModel):
+    item: str = Field(max_length=60)
+    title: str = Field(max_length=90)
+    why_it_matters: str = Field(max_length=300)
+    sample_clause: str = Field(max_length=350)
+
+
+class ModelAgreementReply(BaseModel):
+    contradictions: list[ModelContradiction] = Field(default_factory=list, max_length=4)
+    missing: list[ModelMissing] = Field(default_factory=list, max_length=8)

@@ -109,82 +109,131 @@ def _pages(item) -> str:
     return "not recorded"
 
 
-def _evidence_rows(finding: Finding, supplied) -> list[dict]:
-    """Every supplied section: relied on (with how it applies) or not."""
+CLOSEST_NOTE = "not a direct match; uploaded source, pending legal review"
+NO_RELATED_LAW = "No related law found in the uploaded sources."
+
+
+def _row(item, status, focus, explanation=None, reason=None) -> dict:
+    return {
+        "status": status,
+        "is_demo": item.is_demo,
+        "source_title": item.source_title,
+        "section": _section_label(item),
+        "section_id": item.section_id,
+        "document_id": item.source_document_id,
+        "version": item.version,
+        "pages": _pages(item),
+        "verification_status": item.source_label,
+        "jurisdiction": item.jurisdiction,
+        "relevance": f"Keyword relevance {item.relevance_score}",
+        "applicability": {"pending_supporting": "Relied on by the analysis",
+                          "closest": "Closest related law (not a direct match)"}
+                         .get(status, "Found by the search, not used"),
+        "excerpt": ordered_excerpt(citation_text(item), focus, EXCERPT_CHARS),
+        "explanation": explanation,
+        "reason": reason,
+    }
+
+
+def _evidence_rows(finding: Finding, supplied, closest=None) -> list[dict]:
+    """
+    Cited sections, the closest related section (display only) and the
+    other sections the search found (with a short reason).
+    """
     cited = {b.section_id: b for b in finding.legal_basis}
     dropped = {d.section_id: d.reason for d in finding.dropped_citations}
     rows = []
     for item in supplied:
         basis = cited.get(item.section_id)
         focus = f"{finding.original_clause} {basis.how_it_applies if basis else ''}"
-        rows.append({
-            "status": "pending_supporting" if basis else "not_relied",
-            "is_demo": item.is_demo,
-            "source_title": item.source_title,
-            "section": _section_label(item),
-            "section_id": item.section_id,
-            "document_id": item.source_document_id,
-            "version": item.version,
-            "pages": _pages(item),
-            "verification_status": item.source_label,
-            "jurisdiction": item.jurisdiction,
-            "relevance": f"Keyword relevance {item.relevance_score}",
-            "applicability": ("Relied on by the analysis" if basis
-                              else "Searched but not used"),
-            "excerpt": ordered_excerpt(citation_text(item), focus, EXCERPT_CHARS),
-            "explanation": basis.how_it_applies if basis else None,
-            # Short reason it was not used
-            "reason": (None if basis else dropped.get(item.section_id)
-                       or "not chosen by the analysis as relevant"),
-        })
-    rows.sort(key=lambda r: r["status"] != "pending_supporting")
+        if basis:
+            rows.append(_row(item, "pending_supporting", focus, basis.how_it_applies))
+        elif closest is not None and item.section_id == closest.section_id:
+            continue
+        else:
+            rows.append(_row(item, "not_relied", focus, reason=(
+                dropped.get(item.section_id) or "not chosen by the analysis as relevant")))
+    if closest is not None:
+        rows.append(_row(closest, "closest", finding.original_clause or finding.headline))
+    order = {"pending_supporting": 0, "closest": 1}
+    rows.sort(key=lambda r: order.get(r["status"], 2))
     return rows
 
 
-def _based_on(finding: Finding, supplied) -> list[str]:
-    """Card-face source line(s), from the evidence items (never the model)."""
+def _source_lines(finding: Finding, supplied, closest) -> list[dict]:
+    """Card-face source lines, filled from the evidence items (never the model)."""
     by_id = {i.section_id: i for i in supplied}
     lines = []
     for basis in finding.legal_basis:
         item = by_id.get(basis.section_id)
         if item is not None:
-            lines.append(f"{item.source_title}, {_section_label(item)} ({SOURCE_NOTE})")
+            lines.append({"label": "Based on", "text":
+                          f"{item.source_title}, {_section_label(item)} ({SOURCE_NOTE})"})
     if lines:
         return lines
-    if finding.risk_level == "green":
-        return ["the clause wording" + (" (formal clause, checked by a fixed rule)"
-                                        if finding.assessed_by == "rule" else "")]
-    return [NO_SOURCE_LINE]
+    if finding.assessed_by == "rule":
+        return [{"label": "Based on",
+                 "text": "the clause wording (formal clause, checked by a fixed rule)"}]
+    wording = {"missing": "the agreement as a whole (this topic is not covered)",
+               "contradiction": "the wording of the clauses listed"}.get(
+                   finding.kind, "the clause wording")
+    lines.append({"label": "Based on", "text": wording})
+    if closest is not None:
+        lines.append({"label": "Closest related law", "text":
+                      f"{closest.source_title}, {_section_label(closest)} ({CLOSEST_NOTE})"})
+    else:
+        lines.append({"label": None, "text": NO_RELATED_LAW})
+    return lines
+
+
+def _clause_list(finding: Finding, clause_by_id: dict) -> list[dict]:
+    ids = finding.clause_ids or ([finding.clause_id] if finding.kind == "clause" else [])
+    out = []
+    for clause_id in ids:
+        number = int(clause_id.split("-")[-1])
+        title, text = clause_by_id.get(clause_id, (finding.clause_title, finding.original_clause))
+        if finding.kind == "clause":
+            text = finding.original_clause          # full recovered wording
+        out.append({"number": number, "title": title, "page": None, "text": text})
+    return out
 
 
 def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> dict:
     evidence_by_id = {c.clause_id: c for c in data.evidence.clauses}
+    all_items = {i.section_id: i for c in data.evidence.clauses
+                 for i in c.retrieved_evidence}
+    clause_by_id = {}
+    for number, clause in enumerate(data.clauses, start=1):
+        ev = evidence_by_id.get(f"clause-{number}")
+        clause_by_id[f"clause-{number}"] = (
+            clause.title, ev.clause_exact_text if ev else clause.exact_text)
+
     ui_findings = []
     for number, finding in enumerate(result.findings, start=1):
-        clause_number = int(finding.clause_id.split("-")[-1])
-        ev = evidence_by_id.get(finding.clause_id)
+        ev = evidence_by_id.get(finding.clause_id) if finding.kind == "clause" else None
         supplied = (ev.retrieved_evidence[:3] if ev else [])
+        closest = (all_items.get(finding.closest_reference)
+                   if finding.closest_reference and not finding.legal_basis else None)
+        clauses = _clause_list(finding, clause_by_id)
         ui_findings.append({
             "finding_id": f"F-{number:02d}",
+            "kind": finding.kind,
             "flag_type": finding.risk_level,
             "basis": BASIS_LABELS[finding.basis_type],
             "title": finding.headline or finding.clause_title,
-            "clause_title": finding.clause_title,
+            "clause_title": finding.clause_title if finding.kind == "clause" else "",
             "trigger_quote": finding.trigger_quote,
             "example": finding.example if finding.risk_level in ("red", "yellow") else "",
-            "based_on": _based_on(finding, supplied),
-            "clause_references": [clause_number],
-            "original_clause": [{"number": clause_number,
-                                 "title": finding.clause_title,
-                                 "page": None,
-                                 "text": finding.original_clause}],
+            "source_lines": _source_lines(finding, supplied, closest),
+            "clause_references": [c["number"] for c in clauses],
+            "original_clause": clauses,
             "page_references": [],
             "short_explanation": finding.risk_reason,
             "assessed_by_rule": finding.assessed_by == "rule",
             "future_implication": finding.future_consequence,
             "detailed_reasoning": {
                 "why": finding.risk_reason,
-                "obligations": None,
+                "obligations": finding.problem or None,
                 "consequences": finding.future_consequence,
                 "uncertainties": " ".join(finding.limitations) or None,
             },
@@ -195,7 +244,7 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
             "confidence": finding.confidence,
             "recommendation": finding.recommendation,
             "suggested_amendment": finding.suggested_wording,
-            "legal_evidence": _evidence_rows(finding, supplied),
+            "legal_evidence": _evidence_rows(finding, supplied, closest),
             "verification_status": VERIFICATION_PENDING,
             "jurisdiction": _jurisdiction(data),
         })
@@ -204,19 +253,22 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
                for flag in FLAG_TYPES}
     flags = [f for f in FLAG_TYPES if f != "not_analysed" or grouped[f]]
     counts = result.risk_counts
+    clause_findings = [f for f in result.findings if f.kind == "clause"]
+    extra = len(result.findings) - len(clause_findings)
     return {
         "agreement": {
             "title": "Agreement analysis",
             "agreement_type": TYPE_LABELS.get(data.agreement_type, data.agreement_type),
             "jurisdiction": _jurisdiction(data),
             "user_role": data.user_role if data.user_role != "unknown" else None,
-            "total_clauses": len(result.findings),
-            "analysed_clauses": len(result.findings) - counts.not_analysed,
+            "total_clauses": len(clause_findings),
+            "analysed_clauses": len(clause_findings) - counts.not_analysed,
             "clauses_with_findings": counts.red + counts.yellow,
             "analysis_status": (
                 f"Completed in {result.elapsed_seconds:.0f} s with "
                 f"{result.model} ({result.model_calls} model call(s)); "
-                f"evidence mode: {result.evidence_mode}"),
+                f"evidence mode: {result.evidence_mode}"
+                + (f"; {extra} agreement-level finding(s)" if extra else "")),
         },
         "overall_summary": result.overall_summary,
         "overall_limitations": result.limitations,

@@ -34,6 +34,8 @@
         <p class="mb-2">
             {% if item.status == "pending_supporting" %}
             <span class="badge la-badge-pending">Cited — uploaded source, pending legal review</span>
+            {% elif item.status == "closest" %}
+            <span class="badge la-badge-rejected">Closest related law — not a direct match; not used as evidence</span>
             {% elif item.status == "verified_supporting" %}
             <span class="badge la-badge-verified">Verified legal source</span>
             {% else %}
@@ -66,12 +68,12 @@
         {% endif %}
     </article>
     {% else %}
-    <p class="small text-muted mb-0">No section from the uploaded laws was used for this finding.</p>
+    <p class="small text-muted mb-0">{{ "No related law found in the uploaded sources." }}</p>
     {% endfor %}
 
-    {% if not_used %}
+    {% if not_used and finding.flag_type != "green" %}
     <details class="la-not-used mt-3">
-        <summary class="small">Searched but not used ({{ not_used | length }})</summary>
+        <summary class="small">Technical details — other sections the search found ({{ not_used | length }})</summary>
         <ul class="small mt-2 mb-0">
             {% for item in not_used %}
             <li>

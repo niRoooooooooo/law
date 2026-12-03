@@ -77,6 +77,8 @@ def model_finding(clause_id, level="red", basis=(), basis_type="legal_evidence",
     finding = {
         "clause_id": clause_id,
         "risk_level": level, "risk_reason": f"Reason for {clause_id}.",
+        "problem": ("The clause lets the landlord keep the deposit without any "
+                    "condition.") if level != "green" else "",
         "future_consequence": "Money may be lost.",
         "recommendation": "Ask for a refund condition.",
         "suggested_wording": "The deposit shall be refunded within 30 days."
@@ -116,6 +118,8 @@ def summary_reply(text="Overall the deposit clause is risky for you; sources "
 
 def run(data, chat, **kwargs):
     kwargs.setdefault("batch_size", 2)
+    # The agreement-level pass (one extra call) is tested on its own
+    kwargs.setdefault("agreement_pass", False)
     return asyncio.run(la.analyse_agreement(data, chat=chat, model="fake", **kwargs))
 
 
@@ -665,13 +669,14 @@ def test_prose_legal_claims_without_a_cited_section_are_removed():
     assert cited.risk_reason == "Section 10 of the Fictional Rent Act limits deposits."
     assert cited.confidence == "low"
 
-    # Bangla: law claim removed; advice to see a lawyer (a different word) kept
-    bangla = _validate(model_finding(
-        "clause-1", "yellow", basis_type="contract_wording_only",
-        risk_reason="জামানত ফেরতের তারিখ নেই। আইন অনুযায়ী জামানত এক মাসের বেশি হতে পারে না।",
-        recommendation="প্রয়োজনে আইনজীবীর পরামর্শ নিন।"))
-    assert bangla.risk_reason == "জামানত ফেরতের তারিখ নেই।"
-    assert bangla.recommendation == "প্রয়োজনে আইনজীবীর পরামর্শ নিন।"
+    # Bangla (filter level; model text itself is English-only now): law
+    # claim removed; advice to see a lawyer (a different word) kept
+    text, removed = la.checks.strip_legal_claims(
+        "জামানত ফেরতের তারিখ নেই। আইন অনুযায়ী জামানত এক মাসের বেশি হতে পারে না।",
+        set(), [])
+    assert (text, removed) == ("জামানত ফেরতের তারিখ নেই।", 1)
+    assert la.checks.strip_legal_claims(
+        "প্রয়োজনে আইনজীবীর পরামর্শ নিন।", set(), []) == ("প্রয়োজনে আইনজীবীর পরামর্শ নিন।", 0)
 
     # A clean finding is unchanged
     clean = _validate(model_finding("clause-1", "red", basis=["doc-rent:v2:s3"]))
@@ -857,10 +862,14 @@ def test_source_line_is_filled_by_code_not_by_the_model():
     red = context["findings_by_flag"]["red"][0]
     green = context["findings_by_flag"]["green"][0]
     assert red["title"] == "The owner can keep your whole deposit"
-    assert red["based_on"] == [
-        "Fictional Rent Act, Section 10 — Prohibition on premium "
-        "(uploaded legal source, pending legal review)"]
-    assert green["based_on"] == ["the clause wording"]
+    assert red["source_lines"] == [{
+        "label": "Based on",
+        "text": "Fictional Rent Act, Section 10 — Prohibition on premium "
+                "(uploaded legal source, pending legal review)"}]
+    # Green with no retrieved section on its topic
+    assert green["source_lines"] == [
+        {"label": "Based on", "text": "the clause wording"},
+        {"label": None, "text": analysis_view.NO_RELATED_LAW}]
     assert "Based on:</strong> Fictional Rent Act, Section 10" in html
     assert "Clause words:</strong> “the Landlord may keep it for any reason”" in html
 
@@ -877,7 +886,12 @@ def test_source_line_is_filled_by_code_not_by_the_model():
         model_finding("clause-1", "yellow", basis_type="contract_wording_only"),
         model_finding("clause-2", "green")]}, summary_reply()))
     yellow = analysis_view.build_results_context(bare, data)["findings_by_flag"]["yellow"][0]
-    assert yellow["based_on"] == [analysis_view.NO_SOURCE_LINE]
+    # Not cited, but the retrieved deposit section is on the same topic
+    assert yellow["source_lines"] == [
+        {"label": "Based on", "text": "the clause wording"},
+        {"label": "Closest related law",
+         "text": "Fictional Rent Act, Section 10 — Prohibition on premium "
+                 "(not a direct match; uploaded source, pending legal review)"}]
 
 
 def test_rejected_sections_are_listed_under_searched_but_not_used():
@@ -894,7 +908,7 @@ def test_rejected_sections_are_listed_under_searched_but_not_used():
     result = run(data, FakeChat({"findings": [reply, model_finding("clause-2", "green")]},
                                 summary_reply()))
     _, html = _render(result, data)
-    assert "Searched but not used (2)" in html
+    assert "Technical details — other sections the search found (2)" in html
     assert "Section 2 — Definitions" in html and "definitions or short title section" in html
     assert "Section 12 — Appointment of arbitrators" in html
     assert "not chosen by the analysis as relevant" in html
@@ -937,7 +951,7 @@ def test_coverage_note_lists_topics_without_an_accepted_section():
         {"findings": [model_finding("clause-3", "yellow", basis_type="evidence_gap")]},
         summary_reply()))
     assert result.coverage_gaps == ["subletting", "alterations"]
-    note = ("The uploaded laws had no matching section for: subletting, alterations. "
+    note = ("No law section was cited for: subletting, alterations. "
             "Uploading fuller legal sources in the admin portal may improve these findings.")
     assert note in result.limitations
     _, html = _render(result, data)
@@ -955,21 +969,19 @@ def test_excerpt_puts_the_most_relevant_sentence_first():
 def test_bangla_number_first_section_reference_counts_as_cited():
     assert la.checks.section_numbers_in("এটি আইনের ১৩ ধারার বিপরীত।") == {"13"}
     assert la.checks.section_numbers_in("১০ নম্বর ধারা অনুযায়ী") == {"10"}
-    reply = model_finding(
-        "clause-1", "red", basis=["doc-rent:v2:s3"],
-        risk_reason="জামানত ফেরতের কোনো তারিখ নেই। এটি আইনের ১০ ধারার বিপরীত।")
+    kept_text = "জামানত ফেরতের কোনো তারিখ নেই। এটি আইনের ১০ ধারার বিপরীত।"
+    assert la.checks.strip_legal_claims(kept_text, {"10"}, []) == (kept_text, 0)
     from app.schemas.analysis import ModelFinding
-    kept = la.validate_finding(ModelFinding(**reply), "clause-1", CLAUSES[0][0],
-                               CLAUSES[0][1], [item(3)], language="bn")
-    assert kept.risk_reason == reply["risk_reason"]          # s.10 is cited
 
+    # Law claims (in English now) with no citation: removed, English fallbacks
     emptied = la.validate_finding(ModelFinding(**model_finding(
         "clause-1", "red", basis_type="contract_wording_only",
-        risk_reason="আইন অনুযায়ী এটি নিষিদ্ধ।", recommendation="আইন মেনে চলুন।",
+        risk_reason="By law this is not allowed.", recommendation="The Act forbids it.",
         confidence="high")),
-        "clause-1", CLAUSES[0][0], CLAUSES[0][1], [item(3)], language="bn")
-    assert emptied.risk_reason == la.EMPTY_REASON_BN["red"]
-    assert emptied.recommendation == la.EMPTY_RECOMMENDATION_BN["red"]
+        "clause-1", CLAUSES[0][0], CLAUSES[0][1], [item(3)])
+    # English-only output: English fallbacks also for Bangla agreements
+    assert emptied.risk_reason == la.EMPTY_REASON["red"]
+    assert emptied.recommendation == la.EMPTY_RECOMMENDATION["red"]
 
 
 def test_excerpt_keeps_sentences_whole_and_drops_index_markers():
@@ -1000,3 +1012,346 @@ def test_proposed_wording_is_not_treated_as_a_law_claim():
         "clause-1", "yellow", basis_type="contract_wording_only",
         suggested_wording="As required by Section 99, the deposit is refunded."))
     assert numbered.suggested_wording is None
+
+
+# ------------------------------------------
+# Precision fixes, agreement-level pass, references, English output
+# ------------------------------------------
+
+RENT_ACT = dict(source_title="Premises Rent Control Act, 1991")
+
+
+def rent_item(n, section, title, excerpt):
+    return item(n, section=section, heading=f"Section {section}. {title}",
+                title=title, excerpt=excerpt, **RENT_ACT)
+
+
+S10 = dict(section="10", title="Prohibition on demand of premium and similar payments",
+           excerpt="No person shall demand or receive any premium, salami, security "
+                   "deposit or similar sum in addition to the rent.")
+S18 = dict(section="18", title="Protection against eviction where permissible rent is paid",
+           excerpt="So long as the tenant pays the full rent, no order for recovery of "
+                   "possession shall be made.")
+S8 = dict(section="8", title="Increase of rent for improvements and supply of furniture",
+          excerpt="Where the landlord makes an improvement, the rent may be increased.")
+
+
+def test_generic_yellow_becomes_green_but_specific_yellow_stays():
+    generic = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        problem="The notice period is fair and standard but could be clearer.",
+        risk_reason="Both of you give 30 days' notice, which is fair."))
+    assert generic.risk_level == "green"
+    assert la.GENERIC_YELLOW_NOTE in generic.limitations
+    assert generic.risk_reason == "Both of you give 30 days' notice, which is fair."
+    assert generic.example == "" and generic.suggested_wording is None
+
+    empty = _validate(model_finding("clause-1", "yellow", basis_type="contract_wording_only",
+                                    problem="", risk_reason="The wording is vague."))
+    assert empty.risk_level == "green" and empty.risk_reason == la.GREEN_REASON
+
+    specific = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        problem="Water and building service charges are not specified."))
+    assert specific.risk_level == "yellow"
+    assert specific.problem == "Water and building service charges are not specified."
+
+
+@pytest.mark.parametrize("clause, section, kept", [
+    (("Monthly Rent", "The Tenant shall pay rent of BDT 15,000 by the 5th of each month."),
+     S18, False),
+    (("Repairs", "The Landlord is responsible for major repairs; minor repairs unclear."),
+     S8, False),
+    (("Security Deposit", "The Tenant shall pay a security deposit of BDT 30,000."),
+     S10, True),
+    (("উচ্ছেদ", "ভাড়া পরিশোধ করা সত্ত্বেও বাড়িওয়ালা এক মাসের নোটিশে ভাড়াটিয়াকে উচ্ছেদ করতে পারবেন।"),
+     S18, True),
+])
+def test_citation_gate_uses_the_topic_map_and_section_titles(clause, section, kept):
+    evidence = [rent_item(5, section["section"], section["title"], section["excerpt"])]
+    reply = model_finding("clause-1", "red", basis=[evidence[0].section_id])
+    reply["legal_basis"][0]["how_it_applies"] = (
+        f"Section {section['section']} sets the rule this clause departs from.")
+    finding = _validate(reply, evidence=evidence, title=clause[0], text=clause[1])
+    assert bool(finding.legal_basis) is kept
+    if not kept:
+        assert finding.dropped_citations[0].reason == "not the same topic"
+
+
+def test_exaggeration_and_new_legal_claim_phrases_are_removed():
+    finding = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        risk_reason="The owner can keep your deposit forever. The clause has no return date.",
+        future_consequence="You have no legal way to get it back.",
+        recommendation="Ask for a return date. The law protects tenants here.",
+        example="You move out. The owner never pays you back. You ask again."))
+    assert finding.risk_reason == "The clause has no return date."
+    assert finding.future_consequence == ""
+    assert finding.recommendation == "Ask for a return date."
+    assert finding.example == "You move out. You ask again."
+    assert la.checks.EXAGGERATION_NOTE in finding.limitations
+    assert la.checks.LEGAL_CLAIM_NOTE in finding.limitations
+    # Allowed when the clause itself says it
+    kept = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        risk_reason="The clause says the owner will never return the deposit."),
+        text="The owner will never return the deposit.")
+    assert kept.risk_reason == "The clause says the owner will never return the deposit."
+    for phrase in ("You have a legal right to it.", "You are legally entitled to it."):
+        assert la.checks.strip_legal_claims(phrase, set(), [])[1] == 1
+
+
+# ---- Agreement-level pass ----
+
+TERMS = [
+    ("Rent", "Rent is BDT 18,000 per month, payable by the 5th day of each month."),
+    ("Termination", "The owner may end this agreement at any time."),
+    ("Notice", "Either party must give 30 days' written notice to end this agreement."),
+    ("Security Deposit", "The tenant pays a security deposit of BDT 36,000."),
+]
+
+
+def part_b_reply(contradictions=(), missing=()):
+    return {"contradictions": list(contradictions), "missing": list(missing)}
+
+
+def contradiction(ids, level="red"):
+    return {"clause_ids": ids, "title": "Two different rules for ending the agreement",
+            "problem": "Clause 2 lets the owner end it at any time; clause 3 needs 30 days' notice.",
+            "risk_level": level,
+            "example": "The owner tells you on Friday to leave by Sunday, citing clause 2.",
+            "recommendation": "Ask to delete clause 2.",
+            "suggested_wording": "Either party may end this agreement with 30 days' written notice."}
+
+
+def missing(item_name, sample="The deposit will be returned within 30 days of moving out."):
+    return {"item": item_name, "title": f"Missing: {item_name}",
+            "why_it_matters": "Without it you may wait a long time for your money.",
+            "sample_clause": sample}
+
+
+def _terms_input():
+    return analysis_input(TERMS, evidence=[[], [], [], [rent_item(7, **S10)]])
+
+
+def _per_clause_replies():
+    return [
+        {"findings": [model_finding("clause-1", "green"),
+                      model_finding("clause-2", "red", basis_type="contract_wording_only")]},
+        {"findings": [model_finding("clause-3", "green"),
+                      model_finding("clause-4", "yellow", basis_type="contract_wording_only")]},
+    ]
+
+
+def test_contradiction_with_unknown_clause_id_is_dropped_and_real_one_kept():
+    from app.agents import agreement_check
+    from app.schemas.analysis import ModelAgreementReply
+
+    data = _terms_input()
+    rows = la._clause_rows(data)
+    reply = ModelAgreementReply.model_validate(part_b_reply([
+        contradiction(["clause-2", "clause-3"]),
+        contradiction(["clause-2", "clause-99"]),       # clause-99 does not exist
+    ]))
+    findings, notes = agreement_check.build_findings(reply, data, rows)
+    assert [f.clause_ids for f in findings] == [["clause-2", "clause-3"]]
+    assert findings[0].kind == "contradiction" and findings[0].risk_level == "red"
+    assert any("two real clauses" in n for n in notes)
+
+
+def test_missing_item_that_is_present_is_dropped():
+    from app.agents import agreement_check
+    from app.schemas.analysis import ModelAgreementReply
+
+    data = _terms_input()
+    reply = ModelAgreementReply.model_validate(part_b_reply(missing=[
+        missing("rent amount"),                              # clause 1 has it
+        missing("notice period"),                            # clause 3 has it
+        missing("security deposit and its return"),          # no return wording
+        missing("repairs"),
+    ]))
+    findings, notes = agreement_check.build_findings(reply, data, la._clause_rows(data))
+    assert [f.headline for f in findings] == [
+        "Missing: security deposit and its return", "Missing: repairs"]
+    assert all(f.risk_level == "yellow" for f in findings)    # payment terms exist
+    deposit = findings[0]
+    assert deposit.suggested_wording.startswith("The deposit will be returned")
+    assert deposit.closest_reference == "doc-rent:v2:s7"      # display-only reference
+    assert findings[1].closest_reference is None
+    assert sum("mentions it" in n for n in notes) == 2
+
+
+def test_missing_payment_terms_are_red_only_when_there_are_none():
+    from app.agents import agreement_check
+    from app.schemas.analysis import ModelAgreementReply
+
+    data = analysis_input([("Premises", "The flat is in Mirpur, Dhaka."),
+                           ("Notice", "Either party gives 30 days' notice.")],
+                          evidence=[[], []])
+    reply = ModelAgreementReply.model_validate(part_b_reply(missing=[missing("rent amount")]))
+    findings, _ = agreement_check.build_findings(reply, data, la._clause_rows(data))
+    assert findings[0].risk_level == "red"
+
+
+def test_agreement_pass_cards_count_and_render():
+    data = _terms_input()
+    chat = FakeChat(*_per_clause_replies(),
+                    part_b_reply([contradiction(["clause-2", "clause-3"])],
+                                 [missing("security deposit and its return")]),
+                    summary_reply())
+    result = run(data, chat, agreement_pass=True)
+    assert result.agreement_check == "done"
+    kinds = [f.kind for f in result.findings]
+    assert kinds == ["clause"] * 4 + ["contradiction", "missing"]
+    assert result.risk_counts.model_dump() == {
+        "red": 2, "yellow": 2, "green": 2, "not_analysed": 0}
+    summary_payload = json.loads(chat.calls[-1]["messages"][1]["content"])
+    assert len(summary_payload["findings"]) == 6
+
+    context, html = _render(result, data)
+    assert "Clause 2, 3 — clauses that disagree" in html
+    assert "Missing: security deposit and its return" in html
+    assert "Sample clause to add" in html
+    assert "Whole agreement — not covered by any clause" in html
+
+
+def test_agreement_pass_failure_keeps_per_clause_results():
+    data = _terms_input()
+    chat = FakeChat(*_per_clause_replies(), "not json", RuntimeError("model down"),
+                    summary_reply())
+    result = run(data, chat, agreement_pass=True)
+    assert result.agreement_check == "failed"
+    assert len(result.findings) == 4
+    assert [f.risk_level for f in result.findings] == ["green", "red", "green", "yellow"]
+    from app.agents.agreement_check import CHECK_FAILED_NOTE
+    assert CHECK_FAILED_NOTE in result.limitations
+
+
+# ---- Closest reference ----
+
+def test_closest_reference_is_display_only_and_never_supports_red():
+    deposit = rent_item(7, **S10)
+    # Red, nothing cited (the model gave no citation): closest reference shown
+    finding = _validate(model_finding("clause-1", "red", basis_type="contract_wording_only",
+                                      confidence="high"),
+                        evidence=[deposit], title="Security Deposit",
+                        text="The Tenant shall pay a security deposit of BDT 30,000.")
+    assert finding.closest_reference == deposit.section_id
+    assert finding.legal_basis == []
+    assert finding.basis_type == "contract_wording_only"
+    assert finding.evidence_status == "unavailable"
+    # Low confidence: the downgrade rule still applies (closest ref is no support)
+    low = _validate(model_finding("clause-1", "red", basis_type="contract_wording_only",
+                                  confidence="low"),
+                    evidence=[deposit], title="Security Deposit",
+                    text="The Tenant shall pay a security deposit of BDT 30,000.")
+    assert low.risk_level == "yellow" and low.closest_reference == deposit.section_id
+
+    # Nothing on the topic: no closest reference, "No related law found"
+    none = _validate(model_finding("clause-1", "yellow", basis_type="contract_wording_only"),
+                     evidence=[rent_item(8, **S8)], title="Utilities",
+                     text="Water charges are not specified.")
+    assert none.closest_reference is None
+
+    data = analysis_input([("Security Deposit", "The Tenant shall pay a security deposit of BDT 30,000."),
+                           ("Utilities", "Water charges are not specified.")],
+                          evidence=[[deposit], [rent_item(8, **S8)]])
+    result = run(data, FakeChat({"findings": [
+        model_finding("clause-1", "red", basis_type="contract_wording_only", confidence="high"),
+        model_finding("clause-2", "yellow", basis_type="contract_wording_only")]},
+        summary_reply()))
+    context, html = _render(result, data)
+    red = context["findings_by_flag"]["red"][0]
+    yellow = context["findings_by_flag"]["yellow"][0]
+    assert red["source_lines"][1]["label"] == "Closest related law"
+    assert red["legal_evidence"][0]["status"] == "closest"
+    assert "Closest related law — not a direct match" in html
+    assert yellow["source_lines"][-1]["text"] == "No related law found in the uploaded sources."
+    # Coverage note: only the topic with no matching section (not the deposit)
+    assert result.coverage_gaps == ["utilities"]
+
+
+def test_technical_details_are_hidden_on_green_cards():
+    other = item(9, section="55", heading="Section 55. Limitation", title="Limitation",
+                 excerpt="The Limitation Act applies to arbitrations.")
+    data = analysis_input([("Agreement Period", "The tenancy runs from 1 Dec 2026 to 30 Nov 2027."),
+                           ("Utilities", "Water charges are not specified.")],
+                          evidence=[[other], [other]])
+    result = run(data, FakeChat({"findings": [
+        model_finding("clause-1", "green"),
+        model_finding("clause-2", "yellow", basis_type="contract_wording_only",
+                      problem="Water charges are not specified.")]}, summary_reply()))
+    context, html = _render(result, data)
+    assert html.count("Technical details — other sections the search found") == 1
+
+
+# ---- English output ----
+
+def test_all_model_text_is_english_for_a_bangla_agreement():
+    bn_clauses = [("জামানত", "ভাড়াটিয়া ৪৫,০০০ টাকা জামানত দিবেন।"),
+                  ("স্বাক্ষর", "বাড়িওয়ালার স্বাক্ষর: ____")]
+    data = analysis_input(bn_clauses, evidence=[[], []], language="bn")
+    chat = FakeChat({"findings": [model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        trigger_quote="৪৫,০০০ টাকা জামানত",
+        problem="The clause asks for a ৳45,000 deposit but does not say when it is returned.",
+        # Law claims with no citation: removed, so the English fallbacks show
+        risk_reason="By law the deposit is too high.",
+        recommendation="The Act requires a refund.")]}, summary_reply())
+    result = run(data, chat)
+
+    system = chat.calls[0]["messages"][0]["content"]
+    assert "plain English, for EVERY agreement" in system
+    assert "Bangla (" not in system and "চলিত" not in system
+    summary_system = chat.calls[-1]["messages"][0]["content"]
+    assert "plain English (also for Bangla agreements)" in summary_system
+
+    finding, formal = result.findings
+    assert finding.original_clause == bn_clauses[0][1]          # unchanged
+    assert finding.trigger_quote == "৪৫,০০০ টাকা জামানত"        # agreement's words
+    assert finding.risk_reason == la.EMPTY_REASON["yellow"]      # English fallback
+    assert finding.recommendation == la.EMPTY_RECOMMENDATION["yellow"]
+    assert formal.risk_reason == la.checks.BOILERPLATE_REASON    # English rule text
+    assert not hasattr(la, "EMPTY_REASON_BN")
+
+
+def test_specific_problem_emptied_by_the_law_filter_stays_yellow():
+    finding = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        problem="By law the landlord must do minor repairs, but this clause does not say who does them."))
+    assert finding.problem == ""                       # law claim removed
+    assert finding.risk_level == "yellow"              # still a real issue
+    assert la.GENERIC_YELLOW_NOTE not in finding.limitations
+
+
+def test_topic_map_false_friends_are_rejected():
+    deposited = rent_item(4, "20", "Protection against the use of receipt or withdrawal "
+                          "of deposited rent as evidence of admission", "Deposited rent ...")
+    costs = item(5, section="49", heading="Section 49. Deposit of costs etc",
+                 title="Deposit of costs etc", excerpt="The tribunal may require a deposit.")
+    arbitrator = item(6, section="15", heading="Section 15. Termination of arbitrator's mandate",
+                      title="Termination of arbitrator's mandate",
+                      excerpt="The mandate of an arbitrator shall terminate ...")
+    deposit_topics = la.checks.clause_topic_terms(
+        "Security Deposit", "The tenant pays a security deposit of BDT 30,000.")
+    notice_topics = la.checks.clause_topic_terms(
+        "Early Termination", "Either party may end this agreement by giving 30 days written notice.")
+    assert la.checks.closest_reference([deposited, costs], deposit_topics) is None
+    assert la.checks.closest_reference([arbitrator], notice_topics) is None
+    # An arbitration clause may still use the arbitration section
+    dispute_topics = la.checks.clause_topic_terms(
+        "Dispute Resolution", "Disputes go to arbitration; either party may end the arbitrator's mandate.")
+    assert la.checks.closest_reference([arbitrator], dispute_topics) is arbitrator
+
+
+def test_bangla_model_text_is_removed_but_quoted_clause_words_stay():
+    finding = _validate(model_finding(
+        "clause-1", "yellow", basis_type="contract_wording_only",
+        title="জামানত ফেরতের তারিখ নেই",
+        risk_reason='The clause says "৪৫,০০০ টাকা জামানত" but no return date. এটি অস্পষ্ট।',
+        suggested_wording="জামানত ৩০ দিনের মধ্যে ফেরত দেওয়া হবে।"),
+        text="ভাড়াটিয়া ৪৫,০০০ টাকা জামানত দিবেন।")
+    assert finding.risk_reason == 'The clause says "৪৫,০০০ টাকা জামানত" but no return date.'
+    assert finding.suggested_wording is None
+    assert finding.headline == la.EMPTY_TITLE["yellow"]        # English fallback
+    assert la.checks.NOT_ENGLISH_NOTE in finding.limitations

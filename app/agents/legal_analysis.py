@@ -62,16 +62,6 @@ DOWNGRADE_NOTE = (
     "Downgraded from red to yellow: judged from the contract wording only, "
     "with low confidence."
 )
-EMPTY_REASON_BN = {
-    "red": "এই ধারাটি যেভাবে লেখা আছে, তাতে আপনার ক্ষতি হতে পারে। নিচের পরামর্শ দেখুন।",
-    "yellow": "এই ধারাটি আরও পরিষ্কার করা দরকার। নিচের পরামর্শ দেখুন।",
-    "green": "এই ধারায় বড় কোনো সমস্যা পাওয়া যায়নি।",
-}
-EMPTY_RECOMMENDATION_BN = {
-    "red": "সই করার আগে এই ধারাটি বদলে নিতে বলুন।",
-    "yellow": "সই করার আগে এই ধারাটি পরিষ্কার করে নিতে বলুন।",
-    "green": "",
-}
 EMPTY_RECOMMENDATION = {
     "red": "Ask for this clause to be changed before signing.",
     "yellow": "Ask for this clause to be clarified before signing.",
@@ -82,6 +72,15 @@ EMPTY_REASON = {
     "yellow": "This clause needs clarification; see the recommendation.",
     "green": "No material issue was found in this clause.",
 }
+# English headline when the model's title was empty or removed
+EMPTY_TITLE = {"red": "This clause can hurt you as written",
+               "yellow": "This clause needs to be clearer",
+               "green": "This clause looks fine for you"}
+GREEN_REASON = "This part is clearly stated and does not put you at a disadvantage."
+GENERIC_YELLOW_NOTE = (
+    "Changed from yellow to green: no specific problem in the clause wording "
+    "was named."
+)
 
 
 # ------------------------------------------
@@ -290,21 +289,15 @@ def not_analysed(clause_id, title, text, reason) -> Finding:
     )
 
 
-def boilerplate_finding(clause_id, title, text, language) -> Finding:
+def boilerplate_finding(clause_id, title, text) -> Finding:
     """Formal clause (signatures, parties, date ...): decided by code."""
-    if language == "bn":
-        reason = ("এটি একটি আনুষ্ঠানিক ধারা (স্বাক্ষর, সাক্ষী, পক্ষের বিবরণ, "
-                  "তারিখ, স্থান, ভাষা বা কপি); আইনি ঝুঁকি মূল্যায়ন করা হয়নি।")
-        recommendation = ("স্বাক্ষরের আগে নাম, তারিখ ও স্বাক্ষর সঠিক ও "
-                          "সম্পূর্ণ কিনা দেখে নিন।")
-    else:
-        reason = checks.BOILERPLATE_REASON
-        recommendation = ("Check that names, dates and signatures are complete "
-                          "and correct before signing.")
     return Finding(
         clause_id=clause_id, clause_title=title, risk_level="green",
-        original_clause=text, risk_reason=reason, future_consequence="",
-        recommendation=recommendation, suggested_wording=None,
+        original_clause=text, risk_reason=checks.BOILERPLATE_REASON,
+        future_consequence="",
+        recommendation=("Check that names, dates and signatures are complete "
+                        "and correct before signing."),
+        suggested_wording=None,
         basis_type="contract_wording_only", evidence_status="unavailable",
         confidence="high", assessed_by="rule",
         limitations=["Formal clause: checked by a fixed rule, not by the AI model."],
@@ -343,9 +336,37 @@ def _gate_citations(reply, title, text, evidence, extra_terms):
     return basis, cited, dropped, notes
 
 
+TEXT_FIELDS = ("title", "problem", "risk_reason", "example",
+               "future_consequence", "recommendation", "suggested_wording")
+
+
+def clean_texts(reply, clause_text: str, numbers: set[str], titles: list[str]):
+    """
+    Legal-claim filter (every field; proposed wording only for section
+    numbers) and exaggeration filter (not the proposed wording).
+    Returns (texts, sentences removed, legal-claim fields, overstated).
+    """
+    texts, removed, fields, overstated, bangla = {}, 0, [], 0, 0
+    for name in TEXT_FIELDS:
+        value, n = checks.strip_legal_claims(
+            (getattr(reply, name, "") or "").strip(), numbers, titles,
+            protected=(EVIDENCE_GAP_SENTENCE,),
+            drafting=(name == "suggested_wording"))
+        if n:
+            fields.append(name)
+        removed += n
+        if name != "suggested_wording":
+            value, m = checks.strip_exaggeration(value, clause_text)
+            overstated += m
+        value, b = checks.strip_non_english(value, drafting=(name == "suggested_wording"))
+        bangla += b
+        texts[name] = value
+    return texts, removed, fields, overstated, bangla
+
+
 def validate_finding(reply: ModelFinding, clause_id: str, title: str,
                      text: str, evidence: list[EvidenceItem],
-                     extra_terms=(), language: str = "en") -> Finding:
+                     extra_terms=()) -> Finding:
     """Apply every rule the model is not trusted with."""
     basis, cited, dropped, limitations = _gate_citations(
         reply, title, text, evidence, extra_terms)
@@ -363,19 +384,10 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
     else:
         basis_type = reply.basis_type
 
-    # No legal claims outside the accepted citations
+    # No legal claims outside the accepted citations; no overstatement
     numbers = {i.section_number.upper() for i in cited if i.section_number}
     titles = [i.source_title for i in cited]
-    texts, removed, fields = {}, 0, []
-    for name in ("title", "risk_reason", "example", "future_consequence",
-                 "recommendation", "suggested_wording"):
-        value, n = checks.strip_legal_claims(
-            (getattr(reply, name) or "").strip(), numbers, titles,
-            protected=(EVIDENCE_GAP_SENTENCE,),
-            drafting=(name == "suggested_wording"))
-        texts[name], removed = value, removed + n
-        if n:
-            fields.append(name)
+    texts, removed, fields, overstated, bangla = clean_texts(reply, text, numbers, titles)
     for entry in basis:
         # A citation backs its own line; only other section numbers go
         if checks.section_numbers_in(entry.how_it_applies) - numbers:
@@ -388,6 +400,21 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
                     removed, ", ".join(fields))
         limitations.append(checks.LEGAL_CLAIM_NOTE)
         confidence = checks.lower_confidence(confidence)
+    if overstated:
+        limitations.append(checks.EXAGGERATION_NOTE)
+    if bangla:
+        limitations.append(checks.NOT_ENGLISH_NOTE)
+
+    # A yellow must name a specific problem in the wording
+    # (judged on the model's own problem sentence: one emptied by the
+    # filters above was specific and stays yellow)
+    if level == "yellow" and checks.is_generic_problem(reply.problem):
+        level = "green"
+        if not checks.is_positive(texts["risk_reason"]):
+            texts["risk_reason"] = GREEN_REASON
+        texts["recommendation"] = "No change needed."
+        texts["future_consequence"] = ""
+        limitations.append(GENERIC_YELLOW_NOTE)
 
     if level == "red" and basis_type == "contract_wording_only" and confidence == "low":
         level = "yellow"
@@ -402,25 +429,33 @@ def validate_finding(reply: ModelFinding, clause_id: str, title: str,
     else:
         limitations.append(EVIDENCE_GAP_SENTENCE)
 
+    # Display-only closest related section (never evidence)
+    closest = None
+    if not basis:
+        item = checks.closest_reference(
+            evidence[:MAX_EVIDENCE_PER_CLAUSE],
+            checks.clause_topic_terms(title, text, extra_terms))
+        closest = item.section_id if item is not None else None
+
     wording = texts["suggested_wording"]
     return Finding(
         clause_id=clause_id, clause_title=title,
+        clause_ids=[clause_id],
         risk_level=level,
         original_clause=text,                      # never the model's text
-        headline=" ".join(texts["title"].split()) or title,
+        headline=" ".join(texts["title"].split()) or EMPTY_TITLE[level],
         # Only words that really are in the clause (never invented text)
         trigger_quote=checks.verified_quote(reply.trigger_quote, text),
-        risk_reason=texts["risk_reason"] or (
-            EMPTY_REASON_BN if language == "bn" else EMPTY_REASON)[level],
+        problem=texts["problem"] if level != "green" else "",
+        risk_reason=texts["risk_reason"] or EMPTY_REASON[level],
         example=texts["example"] if level != "green" else "",
         future_consequence=texts["future_consequence"],
-        recommendation=texts["recommendation"] or (
-            EMPTY_RECOMMENDATION_BN if language == "bn" else EMPTY_RECOMMENDATION)[level],
+        recommendation=texts["recommendation"] or EMPTY_RECOMMENDATION[level],
         suggested_wording=(wording or None) if level != "green" else None,
         legal_basis=basis, basis_type=basis_type,
         evidence_status=evidence_status_for(cited),
         confidence=confidence, limitations=limitations,
-        dropped_citations=dropped,
+        dropped_citations=dropped, closest_reference=closest,
     )
 
 
@@ -469,6 +504,7 @@ async def analyse_agreement(
     batch_size: int | None = None,
     progress=None,
     summarise: bool = True,
+    agreement_pass: bool = True,
 ) -> AnalysisResult:
     """
     Analyse every clause. Never raises for model problems: a clause the
@@ -490,8 +526,7 @@ async def analyse_agreement(
     for row in rows:
         clause_id, title, text = row[:3]
         if checks.is_boilerplate(title, text):
-            by_id[clause_id] = boilerplate_finding(
-                clause_id, title, text, data.agreement_language)
+            by_id[clause_id] = boilerplate_finding(clause_id, title, text)
         else:
             model_rows.append(row)
     if progress:
@@ -544,14 +579,30 @@ async def analyse_agreement(
                     clause_id, title, text, failure or "no result returned")
             else:
                 by_id[clause_id] = validate_finding(
-                    reply, clause_id, title, text, evidence, extra,
-                    language=data.agreement_language)
+                    reply, clause_id, title, text, evidence, extra)
 
         if progress:
             progress(len(by_id), len(rows))
 
     findings = [by_id[row[0]] for row in rows]
-    gaps = coverage_gaps(findings, data.agreement_language)
+    gaps = coverage_gaps(findings, rows)
+
+    # Agreement-level pass: contradictions and missing clauses (one call)
+    from app.agents import agreement_check
+
+    check_notes, check_status, check_seconds = [], "skipped", 0.0
+    if agreement_pass:
+        async def call(messages, schema, model_name, num_predict):
+            return await _call_model(limiter, chat, messages, schema, model_name,
+                                     num_predict)
+
+        check_started = time.perf_counter()
+        extra, check_notes, check_calls, check_status = \
+            await agreement_check.check_agreement(data, rows, findings,
+                                                  call=call, model=model)
+        check_seconds = round(time.perf_counter() - check_started, 1)
+        calls += check_calls
+        findings = findings + extra
 
     counts = RiskCounts(**{
         level: sum(1 for f in findings if f.risk_level == level)
@@ -568,30 +619,43 @@ async def analyse_agreement(
 
     return AnalysisResult(
         overall_summary=summary, risk_counts=counts, findings=findings,
-        limitations=_overall_limitations(data) + (
+        limitations=_overall_limitations(data) + check_notes + (
             [coverage_note(gaps)] if gaps else []),
-        coverage_gaps=gaps,
+        coverage_gaps=gaps, agreement_check=check_status,
+        agreement_check_seconds=check_seconds,
         model=model, elapsed_seconds=round(time.perf_counter() - started, 1),
         evidence_mode=data.evidence.mode, model_calls=calls + summary_calls,
         summary_source=source, user_role=data.user_role,
     )
 
 
-def coverage_gaps(findings: list[Finding], language: str) -> list[str]:
-    """Analysed clauses (model, not rule) with no accepted law section."""
+def coverage_gaps(findings: list[Finding], rows) -> list[str]:
+    """
+    Topics of red / yellow clauses for which no retrieved section matched
+    the topic, neither cited nor as a closest reference (clauses that were
+    simply fine are not listed).
+    """
+    extra_by_id = {row[0]: row[4] for row in rows}
     gaps = []
     for finding in findings:
-        if (finding.assessed_by == "model" and finding.risk_level != "not_analysed"
-                and not finding.legal_basis):
-            topic = " ".join(finding.clause_title.split())
-            topic = topic.lower() if topic.isascii() else topic
+        if (finding.kind != "clause" or finding.assessed_by != "model"
+                or finding.risk_level not in ("red", "yellow")
+                or finding.legal_basis or finding.closest_reference):
+            continue
+        topics = sorted(checks.clause_topic_terms(
+            finding.clause_title, finding.original_clause,
+            extra_by_id.get(finding.clause_id, ())))
+        if not topics:
+            title = " ".join(finding.clause_title.split())
+            topics = [title.lower() if title.isascii() else title]
+        for topic in topics:
             if topic and topic not in gaps:
                 gaps.append(topic)
     return gaps
 
 
 def coverage_note(gaps: list[str]) -> str:
-    return ("The uploaded laws had no matching section for: " + ", ".join(gaps)
+    return ("No law section was cited for: " + ", ".join(gaps)
             + ". Uploading fuller legal sources in the admin portal may "
               "improve these findings.")
 
@@ -637,18 +701,18 @@ async def _summary(data, findings, counts, *, limiter, chat, model):
     analysed = [f for f in findings if f.risk_level != "not_analysed"]
     if not analysed:
         return fallback, "template", 0
-    language = "Bangla" if data.agreement_language == "bn" else "English"
     messages = [
         {"role": "system", "content": (
             "Write a 2-3 sentence plain-language overall summary of an "
-            "agreement review for the user, in " + language + ". Use only "
+            "agreement review for the user, in plain English (also for "
+            "Bangla agreements). Talk to the user as \"you\". Use only "
             "the findings given; do not add new issues, laws or advice "
             "beyond them. Say that sources are pending legal review. "
             "Return JSON only.")},
         {"role": "user", "content": json.dumps({
             "user_role": data.user_role,
             "counts": counts.model_dump(),
-            "findings": [{"title": f.clause_title, "flag": f.risk_level,
+            "findings": [{"title": f.headline or f.clause_title, "flag": f.risk_level,
                           "reason": f.risk_reason[:200]} for f in findings],
         }, ensure_ascii=False)},
     ]
