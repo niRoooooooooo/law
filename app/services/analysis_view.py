@@ -66,7 +66,7 @@ def verification_badge(finding: Finding) -> dict:
                 "notes": [], "originally": None, "status": None}
     icon, text, css = BADGES[v.status]
     if v.status == "confirmed" and not finding.legal_basis:
-        text = "Checked: confirmed by a second check"
+        text = "Checked by a second check"
     originally = (FLAG_NAMES.get(v.original_risk_level)
                   if v.original_risk_level and v.original_risk_level != finding.risk_level
                   else None)
@@ -357,9 +357,15 @@ def build_results_context(result: AnalysisResult, data: LegalAnalysisInput) -> d
             "analysed_clauses": len(clause_findings) - counts.not_analysed,
             "clauses_with_findings": counts.red + counts.yellow,
             "analysis_status": (
-                f"Completed in {result.elapsed_seconds:.0f} s with "
-                f"{result.model} ({result.model_calls} model call(s)); "
-                f"evidence mode: {result.evidence_mode}"
+                f"Agent 2: {result.model_calls} call{'s' if result.model_calls != 1 else ''}, "
+                f"{result.elapsed_seconds:.0f} s ({result.model})"
+                + (f" · Second check: {result.verifier_calls} "
+                   f"call{'s' if result.verifier_calls != 1 else ''}, "
+                   f"{result.verifier_seconds:.0f} s ({result.verifier_model})"
+                   if result.verification_status == "done" else
+                   " · Second check: did not run" if result.verification_status == "failed"
+                   else "")
+                + f"; evidence mode: {result.evidence_mode}"
                 + (f"; {extra} agreement-level finding(s)" if extra else "")),
         },
         "verdict": overall_verdict(result),

@@ -373,6 +373,9 @@ def model_payload(finding: Finding, data: LegalAnalysisInput, duty: str, stored:
     }
 
 
+CALLS: list[int] = []      # model calls of the current verify_result run
+
+
 async def model_check(finding, data, duty, stored, *, limiter, chat, model):
     """ModelVerification, or None when the model could not give a valid reply."""
     section_ids = [b.section_id for b in finding.legal_basis if b.section_id in stored]
@@ -384,6 +387,7 @@ async def model_check(finding, data, duty, stored, *, limiter, chat, model):
     schema = reply_schema(section_ids)
     for attempt in (1, 2):
         try:
+            CALLS.append(1)
             raw = await _call(limiter, chat, messages, schema, model)
             return ModelVerification.model_validate_json(raw or "")
         except (ValidationError, ValueError) as error:
@@ -488,8 +492,16 @@ def apply_verification(finding: Finding, data: LegalAnalysisInput, issues, probl
     # law section stands; the user is asked to take a closer look instead
     backed = bool(f.legal_basis) and all(
         support.get(b.section_id) == "supports" for b in f.legal_basis)
+    if flag == "too_mild" and duty == "other side":
+        flag = "yes"            # a duty on the other side is not "too mild" for the user
     closer_look = flag == "too_mild"
-    if f.risk_level == "red" and flag == "too_severe" and backed:
+    if f.kind == "contradiction" and flag in ("too_severe", "wrong_side"):
+        # The model may never downgrade a contradiction (code checks still
+        # apply): it can only ask for a closer look
+        issues.append(f"model_{flag}_contradiction")
+        notes.append(NOTE_CLOSER_LOOK)
+        closer_look = True
+    elif f.risk_level == "red" and flag == "too_severe" and backed:
         issues.append("model_too_severe_backed")
         notes.append(NOTE_CLOSER_LOOK)
         closer_look = True
@@ -541,7 +553,15 @@ def apply_verification(finding: Finding, data: LegalAnalysisInput, issues, probl
         elif _WRONG_SIDE_TEXT.search(problem):
             f.problem = ""
 
-    if changed:
+    # ⚠️ only when the flag, a citation or visible text changed; notes or
+    # confidence alone keep the ✅ / ⚪ badge (notes are shown under it)
+    material = (
+        f.risk_level != original_level
+        or [b.section_id for b in f.legal_basis] != [b.section_id for b in original_basis]
+        or any(getattr(f, name) != getattr(finding, name)
+               for name in ("headline", "risk_reason", "example", "future_consequence"))
+    )
+    if material:
         status = "adjusted"
     elif model_needed and not model_ran:
         status = "not_checked"
@@ -619,6 +639,7 @@ async def verify_result(result: AnalysisResult, data: LegalAnalysisInput, *,
     real_model = chat is None
     chat = chat or chat_with_ollama
     model = model or verifier_model()
+    CALLS.clear()
     try:
         if repository is None:
             from app.services.evidence_retrieval import get_repository
@@ -658,6 +679,7 @@ async def verify_result(result: AnalysisResult, data: LegalAnalysisInput, *,
             "verification_status": "done",
             "verification_summary": summary_line(verified),
             "verifier_model": model,
+            "verifier_calls": len(CALLS),
             "verifier_seconds": round(time.perf_counter() - started, 1),
         })
     except Exception as error:

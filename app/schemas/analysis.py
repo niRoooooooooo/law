@@ -121,6 +121,7 @@ class AnalysisResult(BaseModel):
     verification_summary: str = ""
     verifier_model: str | None = None
     verifier_seconds: float = 0.0
+    verifier_calls: int = 0
     summary_source: Literal["model", "template"] = "template"
 
 

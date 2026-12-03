@@ -205,7 +205,10 @@ def test_d_hidden_warning_is_added():
     out = verify([finding(1, *DEPOSIT, cites=[(1, "Section 10 limits deposits.")])], data,
                  FakeVerifier(ok([(sid(1), "supports", S10_QUOTE)]))).findings[0]
     assert "warning_not_shown" in out.verification.issues
-    assert warning in out.limitations and out.verification.status == "adjusted"
+    assert warning in out.limitations
+    # Only a note was added (no flag / citation / visible text change): ✅ with the note
+    assert out.verification.status == "confirmed"
+    assert any(warning in n for n in out.verification.notes)
 
 
 def test_e_trigger_quote_not_in_clause_is_removed():
@@ -502,3 +505,67 @@ def test_j_headline_saying_you_lose_on_an_other_side_duty_is_corrected():
     assert out.headline == "This duty is on Second Party, not on you"
     assert "accept any decision the first party takes" in out.risk_reason
     assert out.risk_level == "yellow"        # a problem remains: not turned green
+
+
+
+# ------------------------------------------
+# Small fixes: contradictions, badge accuracy, too_mild, status line
+# ------------------------------------------
+
+def test_1_model_never_downgrades_a_contradiction():
+    data = data_for([("Termination", "The Landlord may terminate at any time."),
+                     ("Notice", "Either party must give 30 days' written notice.")], [[], []])
+    for flag in ("too_severe", "wrong_side"):
+        c = finding(9, "Termination / Notice", "x", kind="contradiction",
+                    clause_ids=["clause-1", "clause-2"])
+        out = verify([c], data, FakeVerifier(ok(flag=flag))).findings[0]
+        assert out.risk_level == "red"
+        assert out.verification.status == "closer_look"
+        assert v.NOTE_CLOSER_LOOK in out.verification.notes
+
+
+def test_2_badge_is_check_mark_when_only_notes_or_confidence_changed():
+    # Confirmed citation, but the model adds a recommendation note: still ✅
+    noted = _one(ok([(sid(1), "supports", S10_QUOTE)], rec=False))
+    assert noted.verification.status == "confirmed"
+    assert v.NOTE_RECOMMENDATION in noted.verification.notes
+    badge = analysis_view.verification_badge(noted)
+    assert badge["icon"] == "✅" and badge["notes"]
+    # Partly supported: confidence lowered only -> still ✅ (not ⚠️)
+    partly = _one(ok([(sid(1), "partly", S10_QUOTE)]))
+    assert partly.confidence == "low" and partly.verification.status == "confirmed"
+    # Uncited and confirmed
+    data = data_for([EVICTION], [[]])
+    uncited = verify([finding(1, *EVICTION)], data, FakeVerifier(ok())).findings[0]
+    assert analysis_view.verification_badge(uncited)["text"] == "Checked by a second check"
+    # A real change (citation removed) is ⚠️
+    removed = _one(ok([(sid(1), "unrelated", "")]))
+    assert removed.verification.status == "adjusted"
+
+
+def test_3_too_mild_is_ignored_on_the_other_sides_duty():
+    data = data_for([REPLACE], [[]])
+    out = verify([finding(1, *REPLACE, level="yellow", problem="The timing is vague.")],
+                 data, FakeVerifier(ok(flag="too_mild", side="yes"))).findings[0]
+    assert out.verification.status == "confirmed"
+    assert v.NOTE_CLOSER_LOOK not in out.verification.notes
+    # Elsewhere too_mild still asks for a closer look
+    other = verify([finding(1, *RENT, level="yellow")], data_for([RENT], [[]]),
+                   FakeVerifier(ok(flag="too_mild"))).findings[0]
+    assert other.verification.status in ("closer_look", "rules_only")
+
+
+def test_4_status_line_shows_both_agents():
+    data = data_for([DEPOSIT, EVICTION], [[ev_item(1)], []])
+    findings = [finding(1, *DEPOSIT, cites=[(1, "Section 10 bars a deposit on top of rent.")]),
+                finding(2, *EVICTION)]
+    base = result_of(findings).model_copy(update={"model_calls": 9, "elapsed_seconds": 493.0})
+    out = asyncio.run(v.verify_result(base, data, repository=FakeRepo(), model="fake",
+                                      chat=FakeVerifier("bad", ok([(sid(1), "supports", S10_QUOTE)]),
+                                                        ok())))
+    assert out.verifier_calls == 3                       # includes the retry
+    status = analysis_view.build_results_context(out, data)["agreement"]["analysis_status"]
+    assert status.startswith("Agent 2: 9 calls, 493 s (fake) · Second check: 3 calls, ")
+    failed = v.mark_failed(base, "fake")
+    assert "Second check: did not run" in analysis_view.build_results_context(
+        failed, data)["agreement"]["analysis_status"]
