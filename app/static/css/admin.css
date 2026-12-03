@@ -1,0 +1,9 @@
+/* Admin pages: same palette, fonts, buttons and cards as the app
+   (layout unchanged; colours only from theme.css variables). */
+body { display: block; }
+h1, h2, h3 { font-family: var(--tl-font-heading); color: var(--tl-burgundy); }
+main { border-top: 4px solid var(--tl-burgundy); box-shadow: var(--tl-shadow); }
+section, .card, .panel { border-radius: var(--tl-radius); }
+button, input[type="submit"] { min-height: 44px; font-family: var(--tl-font-body); font-weight: 600; }
+input, select, textarea { font-family: var(--tl-font-body); background: var(--tl-paper); color: var(--tl-ink); }
+a { color: var(--tl-burgundy); }

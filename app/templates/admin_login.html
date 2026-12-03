@@ -7,31 +7,33 @@
           content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
 
-    <title>Admin Login | Tor Lawyer</title>
+    <title>Admin Login | {{ APP_NAME }}</title>
 
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
     <style>
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
             padding: 60px 18px;
-            background: #f3f5f9;
-            color: #202c3d;
-            font-family: Arial, sans-serif;
+            background: var(--tl-parchment);
+            color: var(--tl-ink);
+            font-family: var(--tl-font-body);
         }
 
         main {
             max-width: 420px;
             margin: auto;
-            background: white;
-            border: 1px solid #e1e6ee;
+            background: var(--tl-paper);
+            border: 1px solid var(--tl-gold-light);
             border-radius: 12px;
             padding: 28px;
         }
 
         h1 { font-size: 22px; margin-top: 0; }
 
-        .muted { color: #64748b; line-height: 1.5; }
+        .muted { color: var(--tl-ink-soft); line-height: 1.5; }
 
         label {
             display: block;
@@ -42,7 +44,7 @@
         input {
             width: 100%;
             padding: 11px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--tl-gold-light);
             border-radius: 7px;
         }
 
@@ -50,19 +52,19 @@
             width: 100%;
             padding: 11px 17px;
             border: 0;
-            background: #2455cd;
-            color: white;
+            background: var(--tl-burgundy);
+            color: var(--tl-parchment);
             border-radius: 7px;
             cursor: pointer;
             margin-top: 18px;
         }
 
-        button:hover { background: #163e9e; }
+        button:hover { background: var(--tl-burgundy-dark); }
 
         .error {
-            background: #fdecec;
-            border: 1px solid #f5c2c2;
-            color: #9b1c1c;
+            background: var(--tl-risk-red-bg);
+            border: 1px solid var(--tl-risk-red);
+            color: var(--tl-risk-red);
             border-radius: 7px;
             padding: 10px 12px;
             margin-top: 15px;
@@ -76,7 +78,7 @@
     <h1>Legal Sources — Administrator Login</h1>
 
     <p class="muted">
-        This area is restricted to Tor Lawyer administrators.
+        This area is restricted to {{ APP_NAME }} administrators.
     </p>
 
     {% if error %}

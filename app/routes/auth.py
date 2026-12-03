@@ -14,12 +14,11 @@ import logging
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import (
-    FileResponse,
     JSONResponse,
     RedirectResponse,
 )
 
-from app.config import BASE_DIR, templates
+from app.config import templates
 from app.security import (
     ADMIN_PAGE_HEADERS,
     ADMIN_REQUEST_HEADER,
@@ -145,8 +144,10 @@ def admin_laws_page(request: Request):
             _clear_session_cookie(response, settings)
         return response
 
-    return FileResponse(
-        path=BASE_DIR / "templates" / "admin_laws.html",
-        media_type="text/html",
+    # Same page and headers; rendered (not sent as a file) only so the
+    # brand text comes from the APP_NAME config value
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_laws.html",
         headers=ADMIN_PAGE_HEADERS,
     )

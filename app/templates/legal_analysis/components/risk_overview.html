@@ -1,3 +1,5 @@
+{% set tile_icons = {"red": "i-octagon", "yellow": "i-alert", "green": "i-shield", "not_analysed": "i-help"} %}
+{% set tile_labels = {"red": "Avoid as written", "yellow": "Needs attention", "green": "Looks fine", "not_analysed": "Review yourself"} %}
 <section class="la-overview" aria-label="Findings by flag category">
     <div class="la-flag-cards" role="group" aria-label="Flag categories">
         {% for flag in flag_types %}
@@ -8,14 +10,12 @@
                 data-flag="{{ flag }}"
                 aria-expanded="false"
                 aria-controls="la-panel-{{ flag }}">
-            <svg class="la-flag-svg la-flag-svg-lg" aria-hidden="true" focusable="false">
-                <use href="#la-flag-icon"></use>
-            </svg>
+            <span class="la-tile-icon" aria-hidden="true"><svg class="tl-icon" focusable="false"><use href="#{{ tile_icons[flag] }}"></use></svg></span>
             <span class="la-card-label">{{ meta.label }}</span>
             <span class="la-card-count">
                 {{ counts[flag] }}<span class="visually-hidden"> finding{{ "" if counts[flag] == 1 else "s" }},</span>
             </span>
-            <span class="la-card-tagline">{{ meta.tagline }}</span>
+            <span class="la-card-tagline">{{ tile_labels[flag] }}</span>
             <span class="la-card-action">
                 <span class="la-action-closed">View Findings</span>
                 <span class="la-action-open">Hide Findings</span>
@@ -24,7 +24,7 @@
         {% endfor %}
     </div>
 
-    <p class="la-select-hint text-muted text-center mt-3" id="la-select-hint">
+    <p class="la-select-hint text-center mt-3" id="la-select-hint">
         Select a flag category to explore the findings.
     </p>
 </section>

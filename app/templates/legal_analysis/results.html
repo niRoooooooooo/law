@@ -1,55 +1,92 @@
 {% extends "base.html" %}
 
+{% block title %}Your agreement review · {{ APP_NAME }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/legal_analysis.css">
+{% endblock %}
+
 {% block content %}
 
-<link rel="stylesheet" href="/static/css/legal_analysis.css">
-
-<svg xmlns="http://www.w3.org/2000/svg" class="la-sprite" aria-hidden="true" focusable="false">
-    <symbol id="la-flag-icon" viewBox="0 0 24 24">
-        <path d="M5 2.5v19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M6 3.5h12.5l-3 4.25 3 4.25H6z" style="fill: var(--la-accent, #6c757d); stroke: var(--la-cloth-stroke, none); stroke-width: 0.75; stroke-linejoin: round;"/>
-    </symbol>
-</svg>
-
 <div class="la-page row justify-content-center">
-    <div class="col-lg-10">
+    <div class="col-xl-10">
 
-        <h2 class="mb-3">Legal Analysis Results</h2>
+        <h1 class="tl-ribbon la-page-ribbon">Your agreement review</h1>
 
         {% if job %}
         {# One job: reading -> role question -> checking -> finishing (polled by legal_analysis.js) #}
-        <section class="card p-4 mb-4 la-progress" id="la-progress"
+        {% set step = 2 if job.phase == "finishing" else (1 if job.phase in ["checking", "role"] else 0) %}
+        <section class="tl-card tl-card-inner la-progress p-4 p-md-5 mb-4 tl-fade-in" id="la-progress"
                  data-status-url="{{ job.status_url }}"
                  data-status="{{ job.status }}" aria-live="polite">
             {% if job.status == "failed" %}
-            <div class="alert alert-danger mb-0" role="alert">{{ job.error }}</div>
-            <a class="btn btn-primary mt-3" href="/review">Upload an agreement</a>
+            <div class="la-state">
+                <span class="tl-icon-tile tl-icon-tile-lg"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg></span>
+                <div>
+                    <h2 class="h4 mb-2">Something went wrong</h2>
+                    <p class="mb-3" role="alert">{{ job.error }}</p>
+                    <a class="btn btn-primary tl-arrow" href="/review">Upload an agreement</a>
+                </div>
+            </div>
             {% elif job.status == "expired" %}
-            <div class="alert alert-warning mb-0" role="alert">{{ job.error }}</div>
-            <a class="btn btn-primary mt-3" href="/review">Upload again</a>
+            <div class="la-state">
+                <span class="tl-icon-tile tl-icon-tile-lg"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg></span>
+                <div>
+                    <h2 class="h4 mb-2">This review has expired</h2>
+                    <p class="mb-3" role="alert">{{ job.error }}</p>
+                    <a class="btn btn-primary tl-arrow" href="/review">Upload again</a>
+                </div>
+            </div>
             {% elif job.status == "needs_role" and job.role_options %}
             <form method="POST" action="{{ job.role_url }}" class="la-role-question">
-                <h3 class="h5 mb-3">{{ job.role_question }}</h3>
-                {% for option in job.role_options %}
-                <div class="form-check mb-2">
-                    <input class="form-check-input" type="radio" name="choice"
-                           id="la-role-{{ loop.index }}" value="{{ option.value }}" required>
-                    <label class="form-check-label" for="la-role-{{ loop.index }}">{{ option.text }}</label>
+                <div class="la-state mb-3">
+                    <span class="tl-icon-tile tl-icon-tile-lg"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg></span>
+                    <div>
+                        <h2 class="h3 mb-1" id="la-role-title">{{ job.role_question }}</h2>
+                        <p class="tl-tagline mb-0">We review every clause from your side.</p>
+                    </div>
                 </div>
-                {% endfor %}
-                <button type="submit" class="btn btn-success mt-2">Continue</button>
+                <fieldset class="la-options" aria-labelledby="la-role-title">
+                    {% for option in job.role_options %}
+                    <label class="la-option{% if not option.label %} la-option-quiet{% endif %} tl-lift" for="la-role-{{ loop.index }}">
+                        <input class="form-check-input la-option-radio" type="radio" name="choice"
+                               id="la-role-{{ loop.index }}" value="{{ option.value }}"
+                               aria-label="{{ option.text }}" required>
+                        {% if option.label %}
+                        <span class="tl-ribbon tl-ribbon-sm">{{ option.label }}</span>
+                        <span class="la-option-name">{{ option.name or option.label }}</span>
+                        {% else %}
+                        <span class="la-option-name la-option-name-quiet">{{ option.text }}</span>
+                        <span class="small text-muted">We will read it from the weaker party's side.</span>
+                        {% endif %}
+                    </label>
+                    {% endfor %}
+                </fieldset>
+                <button type="submit" class="btn btn-primary btn-lg mt-3 tl-arrow">Continue</button>
             </form>
             {% else %}
-            <p class="mb-2" id="la-progress-text">{{ job.progress_text }}</p>
-            <div class="progress" role="progressbar" aria-label="Progress"
+            <div class="la-state mb-3">
+                <span class="tl-icon-tile tl-icon-tile-lg"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-scale"></use></svg></span>
+                <div>
+                    <p class="h4 mb-1 la-progress-step" id="la-progress-text">{{ job.progress_text }}</p>
+                    <p class="small text-muted mb-0">This runs on this computer and can take several minutes. This page updates automatically.</p>
+                </div>
+            </div>
+            <div class="progress la-progress-track" role="progressbar" aria-label="Progress"
                  aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.percent }}">
-                <div class="progress-bar progress-bar-striped progress-bar-animated" id="la-progress-bar"
+                <div class="progress-bar la-progress-fill" id="la-progress-bar"
                      style="width: {{ job.percent }}%"></div>
             </div>
-            <p class="small text-muted mt-2 mb-0">
-                This runs on this computer and can take several minutes.
-                This page updates automatically.
-            </p>
+            <ol class="la-steps" id="la-steps">
+                {% for label in ["Reading your agreement", "Checking each clause", "Finishing up"] %}
+                <li class="la-step {{ 'is-done' if loop.index0 < step else ('is-current' if loop.index0 == step else 'is-upcoming') }}"
+                    data-step="{{ loop.index0 }}">
+                    <span class="la-step-mark" aria-hidden="true"><svg class="tl-icon"><use href="#i-check"></use></svg></span>
+                    <span>{{ label }}</span>
+                    <span class="visually-hidden la-step-state">{{ "done" if loop.index0 < step else ("in progress" if loop.index0 == step else "upcoming") }}</span>
+                </li>
+                {% endfor %}
+            </ol>
             {% endif %}
         </section>
         {% else %}

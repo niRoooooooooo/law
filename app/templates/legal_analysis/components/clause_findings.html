@@ -1,3 +1,5 @@
+{% set flag_icons = {"red": "i-octagon", "yellow": "i-alert", "green": "i-shield", "not_analysed": "i-help"} %}
+{% set flag_names = {"red": "Red flag", "yellow": "Yellow flag", "green": "Green flag", "not_analysed": "Not analysed"} %}
 <div class="la-panels">
     {% for flag in flag_types %}
     {% set meta = flag_meta[flag] %}
@@ -14,11 +16,12 @@
         {% if findings %}
         <ul class="la-finding-list list-unstyled mb-0">
             {% for finding in findings %}
-            <li class="la-finding card mb-3" id="la-finding-{{ finding.finding_id }}">
+            <li class="la-finding tl-card mb-3" id="la-finding-{{ finding.finding_id }}">
                 <button type="button"
                         class="la-finding-toggle"
                         aria-expanded="false"
                         aria-controls="la-details-{{ finding.finding_id }}">
+                    <span class="la-flag-tag"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#{{ flag_icons[flag] }}"></use></svg>{{ flag_names[flag] }}</span>
                     <span class="la-finding-head">
                         <svg class="la-flag-svg" aria-hidden="true" focusable="false"><use href="#la-flag-icon"></use></svg>
                         <span class="visually-hidden">{{ meta.label[:-1] }}:</span>
@@ -57,7 +60,8 @@
                     {% endif %}
                     {% for line in finding.source_lines or [] %}
                     <span class="la-finding-line la-based-on">
-                        {% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}
+                        <svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg>
+                        <span>{% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}</span>
                     </span>
                     {% endfor %}
                 </button>

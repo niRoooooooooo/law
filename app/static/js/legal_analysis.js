@@ -34,6 +34,22 @@
                         if (job.progress && bar) {
                             bar.style.width = Math.max(3, job.progress.percent) + "%";
                         }
+                        // Step markers: done / current / upcoming (visual only)
+                        var current = job.phase === "finishing" ? 2
+                            : (job.phase === "checking" || job.phase === "role") ? 1 : 0;
+                        Array.prototype.forEach.call(
+                            document.querySelectorAll("#la-steps .la-step"),
+                            function (item) {
+                                var index = parseInt(item.getAttribute("data-step"), 10);
+                                item.classList.toggle("is-done", index < current);
+                                item.classList.toggle("is-current", index === current);
+                                item.classList.toggle("is-upcoming", index > current);
+                                var state = item.querySelector(".la-step-state");
+                                if (state) {
+                                    state.textContent = index < current ? "done"
+                                        : (index === current ? "in progress" : "upcoming");
+                                }
+                            });
                         window.setTimeout(poll, 3000);
                     })
                     .catch(function () { window.setTimeout(poll, 5000); });

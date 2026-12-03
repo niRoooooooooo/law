@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from app import config
 from app.config import templates
 
 router = APIRouter()
@@ -14,7 +15,7 @@ def home(request: Request):
         request=request,
         name="index.html",
         context={
-            "project_name": "Tor Lawyer",
+            "project_name": config.APP_NAME,
             "version": "1.0"
         }
     )

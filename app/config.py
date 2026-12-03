@@ -18,9 +18,35 @@ BASE_DIR = Path(__file__).resolve().parent
 ENV_FILE = BASE_DIR.parent / ".env"
 ENV_FILE_LOADED = load_dotenv(ENV_FILE)
 
+# Brand text: the ONE place the product name and tagline are set. Every
+# template, page title and the footer read these (e.g. change APP_NAME
+# to "Lawyer Buddy" here to rename the app everywhere).
+APP_NAME = "Tor Lawyer"
+APP_TAGLINE = "Understand Before You Sign."
+
 # Connect the HTML templates folder
 templates = Jinja2Templates(
     directory=str(BASE_DIR / "templates")
+)
+
+
+class _BrandText:
+    """Template global that reads the config value at render time."""
+
+    def __init__(self, attribute: str):
+        self.attribute = attribute
+
+    def __str__(self) -> str:
+        return str(globals()[self.attribute])
+
+    def __html__(self) -> str:
+        from markupsafe import escape
+        return str(escape(str(self)))
+
+
+templates.env.globals.update(
+    APP_NAME=_BrandText("APP_NAME"),
+    APP_TAGLINE=_BrandText("APP_TAGLINE"),
 )
 
 

@@ -209,7 +209,7 @@ def test_agreement_summary_shows_agent1_extraction(monkeypatch):
         wait(client, status_url, stop=("done", "failed"))
         html = client.get(view_url).text
     summary = html[html.index('id="la-agreement-summary"'):]
-    assert "You are</dt>" in summary and "Second Party — Rahim Uddin" in summary
+    assert "You are</th>" in summary and "Second Party — Rahim Uddin" in summary
     assert ">Makhan Lal Roy" in summary and "Full details" in summary
     assert "son of Late Hari Roy" in summary            # under the toggle only
     assert "The Second Party shall pay rent of BDT 15,000" in summary

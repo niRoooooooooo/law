@@ -462,7 +462,7 @@ def test_end_to_end_job_flow(monkeypatch):
         assert status["result"]["risk_counts"]["red"] == 1
 
         html = client.get(job["view_url"]).text
-        assert "Legal Analysis Results" in html
+        assert "Your agreement review" in html          # page heading (themed ribbon)
         assert "Avoid signing as written" in html
         assert "Demonstration" not in html
         assert "pending legal review" in html

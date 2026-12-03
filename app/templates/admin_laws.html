@@ -6,17 +6,19 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
 
-    <title>Legal Sources Admin | Tor Lawyer</title>
+    <title>Legal Sources Admin | {{ APP_NAME }}</title>
 
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
     <style>
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
             padding: 30px 18px;
-            background: #f3f5f9;
-            color: #202c3d;
-            font-family: Arial, sans-serif;
+            background: var(--tl-parchment);
+            color: var(--tl-ink);
+            font-family: var(--tl-font-body);
         }
 
         main {
@@ -25,8 +27,8 @@
         }
 
         .card {
-            background: white;
-            border: 1px solid #e1e6ee;
+            background: var(--tl-paper);
+            border: 1px solid var(--tl-gold-light);
             border-radius: 12px;
             padding: 25px;
             margin: 22px 0;
@@ -36,7 +38,7 @@
         h2 { font-size: 20px; }
         p { line-height: 1.5; }
 
-        .muted { color: #64748b; }
+        .muted { color: var(--tl-ink-soft); }
 
         label {
             display: block;
@@ -47,9 +49,9 @@
         input, select {
             width: 100%;
             padding: 11px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--tl-gold-light);
             border-radius: 7px;
-            background: white;
+            background: var(--tl-paper);
         }
 
         input[type="checkbox"] {
@@ -59,14 +61,14 @@
         button {
             padding: 11px 17px;
             border: 0;
-            background: #2455cd;
-            color: white;
+            background: var(--tl-burgundy);
+            color: var(--tl-parchment);
             border-radius: 7px;
             cursor: pointer;
             margin-top: 15px;
         }
 
-        button:hover { background: #163e9e; }
+        button:hover { background: var(--tl-burgundy-dark); }
 
         .small-button {
             padding: 8px 11px;
@@ -82,7 +84,7 @@
 
         .document {
             padding: 15px 0;
-            border-bottom: 1px solid #e1e6ee;
+            border-bottom: 1px solid var(--tl-gold-light);
         }
 
         .document:last-child {
@@ -97,8 +99,8 @@
         pre {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: var(--tl-paper);
+            border: 1px solid var(--tl-gold-light);
             border-radius: 8px;
             padding: 15px;
             max-height: 450px;
@@ -131,11 +133,11 @@
             border: 1px solid transparent;
         }
 
-        .badge-active   { background: #e7f4ea; color: #1e6b31; border-color: #a9d5b4; }
-        .badge-archived { background: #eef0f4; color: #3f4a5a; border-color: #c9d0db; }
-        .badge-demo     { background: #202c3d; color: white; }
-        .badge-pending  { background: #fff7dc; color: #6e4c00; border-color: #e9c46a; }
-        .badge-verified { background: #e7f4ea; color: #1e6b31; border-color: #a9d5b4; }
+        .badge-active   { background: var(--tl-risk-green-bg); color: var(--tl-risk-green); border-color: var(--tl-risk-green); }
+        .badge-archived { background: var(--tl-risk-grey-bg); color: var(--tl-risk-grey); border-color: var(--tl-gold-light); }
+        .badge-demo     { background: var(--tl-ink); color: var(--tl-parchment); }
+        .badge-pending  { background: var(--tl-risk-yellow-bg); color: var(--tl-risk-yellow-text); border-color: var(--tl-risk-yellow); }
+        .badge-verified { background: var(--tl-risk-green-bg); color: var(--tl-risk-green); border-color: var(--tl-risk-green); }
 
         .document.is-archived { opacity: 0.85; }
 
@@ -147,7 +149,7 @@
             font-size: 14px;
         }
 
-        .meta span { color: #64748b; }
+        .meta span { color: var(--tl-ink-soft); }
 
         .actions {
             display: flex;
@@ -162,21 +164,21 @@
             padding: 6px;
         }
 
-        .secondary-button { background: #5b6b82; }
-        .secondary-button:hover { background: #46546a; }
-        .danger-button { background: #b42318; }
-        .danger-button:hover { background: #8a1c12; }
-        button:disabled { background: #9aa5b5; cursor: not-allowed; }
+        .secondary-button { background: var(--tl-ink-soft); }
+        .secondary-button:hover { background: var(--tl-ink); }
+        .danger-button { background: var(--tl-risk-red); }
+        .danger-button:hover { background: var(--tl-burgundy-dark); }
+        button:disabled { background: var(--tl-parchment-deep); color: var(--tl-ink-soft); cursor: not-allowed; }
 
         .confirm-panel {
             margin-top: 12px;
             padding: 15px;
-            border: 2px solid #b42318;
+            border: 2px solid var(--tl-risk-red);
             border-radius: 10px;
-            background: #fdf3f2;
+            background: var(--tl-risk-red-bg);
         }
 
-        .confirm-panel h3 { margin-top: 0; font-size: 17px; color: #8a1c12; }
+        .confirm-panel h3 { margin-top: 0; font-size: 17px; color: var(--tl-burgundy-dark); }
 
         .confirm-panel table {
             width: 100%;
@@ -189,16 +191,16 @@
         .confirm-panel td {
             text-align: left;
             padding: 5px 6px;
-            border-bottom: 1px solid #f1cfcb;
+            border-bottom: 1px solid var(--tl-risk-red-bg);
         }
 
         /* Phase L2.1: metadata correction panel */
         .edit-panel {
             margin-top: 12px;
             padding: 15px;
-            border: 2px solid #2f5c9e;
+            border: 2px solid var(--tl-burgundy);
             border-radius: 10px;
-            background: #f2f6fc;
+            background: var(--tl-paper);
         }
 
         .edit-panel h3 { margin-top: 0; font-size: 17px; }
@@ -207,8 +209,8 @@
             white-space: pre-wrap;
             font-size: 14px;
             padding: 8px;
-            background: white;
-            border: 1px solid #d5deeb;
+            background: var(--tl-paper);
+            border: 1px solid var(--tl-gold-light);
             border-radius: 7px;
         }
 
@@ -222,7 +224,7 @@
         .edit-panel .confirm-line input { width: auto; margin-top: 3px; }
 
         .category-choices {
-            border: 1px solid #e1e6ee;
+            border: 1px solid var(--tl-gold-light);
             border-radius: 8px;
             margin: 10px 0;
             padding: 8px 12px;
@@ -233,8 +235,8 @@
 
         .blocked {
             padding: 10px;
-            background: #fff7dc;
-            border: 1px solid #e9c46a;
+            background: var(--tl-risk-yellow-bg);
+            border: 1px solid var(--tl-risk-yellow);
             border-radius: 7px;
         }
 
@@ -252,7 +254,7 @@
 
     <a href="/review">Back to Agreement Review</a>
 
-    <h1>Tor Lawyer — Legal Sources Admin</h1>
+    <h1>{{ APP_NAME }} — Legal Sources Admin</h1>
 
     <p class="muted">
         Upload and manage legal source documents.

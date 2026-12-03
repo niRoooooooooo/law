@@ -53,7 +53,7 @@
             <dt>Act</dt>
             <dd>{{ item.source_title }}</dd>
             <dt>Section</dt>
-            <dd>{{ item.section }}{% if item.section_id %} <code class="small">{{ item.section_id }}</code>{% endif %}</dd>
+            <dd><span class="la-evidence-section">{{ item.section }}</span>{% if item.section_id %} <code class="small">{{ item.section_id }}</code>{% endif %}</dd>
             <dt>Document ID / version</dt>
             <dd><code>{{ item.document_id }}</code> · v{{ item.version }}</dd>
             {% if item.pages %}

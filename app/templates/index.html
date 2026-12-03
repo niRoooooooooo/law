@@ -1,84 +1,45 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-<section class="hero text-center py-5">
-
-    <h1 class="fw-bold mb-3">
-        Understand Your Agreement
-        Before Signing
-    </h1>
-
-    <p class="lead text-muted">
-        AI-powered agreement review for Bangladesh.
-        Understand risks, identify missing clauses,
-        and make informed decisions.
-    </p>
-
-    <a href="/review"
-       class="btn btn-primary btn-lg mt-3">
-        Review Your Agreement
-    </a>
-
-</section>
-
-<section class="py-5">
-
-    <h3 class="text-center mb-4">
-        Supported Agreement Types
-    </h3>
-
-    <div class="row g-4">
-
-        <div class="col-md-4">
-            <div class="card h-100 p-3">
-                <div class="card-body">
-                    <h5>House Rent</h5>
-                    <p class="text-muted">
-                        Review rental terms, deposits,
-                        notice periods and responsibilities.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card h-100 p-3">
-                <div class="card-body">
-                    <h5>Employment</h5>
-                    <p class="text-muted">
-                        Understand employment terms,
-                        obligations and important clauses.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card h-100 p-3">
-                <div class="card-body">
-                    <h5>Service / Freelance</h5>
-                    <p class="text-muted">
-                        Review service conditions,
-                        payments and deliverables.
-                    </p>
-                </div>
-            </div>
-        </div>
-
+<section class="tl-hero mb-4 tl-fade-in">
+    <div>
+        <h1 class="mb-2">{{ APP_NAME }}</h1>
+        <p class="tl-tagline">{{ APP_TAGLINE }}</p>
+        <p class="mb-3">AI-powered agreement review for Bangladesh. See which clauses could hurt you,
+            what is missing, and what to ask for — before you sign.</p>
+        <a href="/review" class="btn btn-primary btn-lg tl-arrow">Review Agreement</a>
     </div>
-
+    {% include "partials/hero_art.html" %}
 </section>
 
-<section class="text-center py-4">
-    <h4>How Tor Lawyer Works</h4>
-    <p class="text-muted">
-        Submit Agreement → Analyze → Verify → Report
-    </p>
-    <small class="text-muted">
-        AI analysis is under development.
-    </small>
-</section>
+<div class="tl-divider" aria-hidden="true"><svg class="tl-flourish"><use href="#i-flourish"></use></svg></div>
+
+<h2 class="tl-ribbon">Agreements we review</h2>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="tl-step-tile tl-lift h-100">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-landmark"></use></svg></span>
+            <div><strong>House rent</strong><br><span class="text-muted">Rent, deposits, notice periods and repairs.</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tl-step-tile tl-lift h-100">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg></span>
+            <div><strong>Employment</strong><br><span class="text-muted">Salary, leave, working hours and termination.</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tl-step-tile tl-lift h-100">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg></span>
+            <div><strong>Service, freelance and rental</strong><br><span class="text-muted">Payments, deliverables and responsibilities.</span></div>
+        </div>
+    </div>
+</div>
+
+<h2 class="tl-ribbon">How {{ APP_NAME }} works</h2>
+<p class="mb-1">Upload your agreement → tell us which side you are on → get a clear red, yellow and green report.</p>
+<p class="small text-muted mb-0">AI assistance based on legal sources pending legal review — not legal advice.</p>
 
 {% endblock %}

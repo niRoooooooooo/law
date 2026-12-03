@@ -1,112 +1,84 @@
 {% extends "base.html" %}
 
+{% block title %}Review an agreement · {{ APP_NAME }}{% endblock %}
+
 {% block content %}
 
-<div class="row justify-content-center">
-    <div class="col-lg-8">
+<section class="tl-hero mb-4 tl-fade-in">
+    <div>
+        <h1 class="mb-2">Understand Your Agreement with AI</h1>
+        <p class="tl-tagline">{{ APP_TAGLINE }}</p>
+        <p class="mb-0">Upload a rent, employment, service or rental agreement in Bangla or English.</p>
+    </div>
+    {% include "partials/hero_art.html" %}
+</section>
 
-        <h2 class="fw-bold mb-3">
-            Review Your Agreement
-        </h2>
+<div class="tl-divider" aria-hidden="true"><svg class="tl-flourish"><use href="#i-flourish"></use></svg></div>
 
-        <p class="text-muted">
-            Upload your agreement. Tor Lawyer reads it, asks which side you
-            are on, and then flags each clause red, yellow or green for you.
-        </p>
+{% if error %}
+<div class="alert alert-danger d-flex align-items-start gap-3" role="alert">
+    <svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
 
-        <div class="d-flex justify-content-end mb-3">
-            <a href="/admin/laws" class="btn btn-outline-dark">
-                Manage Legal Sources (Admin)
-            </a>
-        </div>
-
-        {% if error %}
-        <div class="alert alert-danger">
-            {{ error }}
-        </div>
-        {% endif %}
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-body p-4">
-
-                <h4 class="fw-bold mb-3">
-                    Upload Agreement
-                </h4>
-
-                <p class="text-muted">
-                    Supported formats: PDF and DOCX.
-                    Maximum file size: 3 MB.
-                </p>
-
-                <form
-                    action="/analysis/start"
-                    method="POST"
-                    enctype="multipart/form-data"
-                >
-
-                    <div class="mb-3">
-                        <label for="uploadAgreementType" class="form-label">
-                            Agreement Type
-                        </label>
-                        <select
-                            id="uploadAgreementType"
-                            name="agreement_type"
-                            class="form-select"
-                            required
-                        >
-                            <option value="house_rent">House Rent</option>
-                            <option value="employment">Employment</option>
-                            <option value="service">Service / Freelance</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="agreementDocument" class="form-label">
-                            Select Document
-                        </label>
-                        <input
-                            type="file"
-                            id="agreementDocument"
-                            name="document"
-                            class="form-control"
-                            accept=".pdf,.docx"
-                            required
-                        >
-                        <div class="form-text">
-                            Upload a PDF or Word document.
-                            Scanned PDFs requiring OCR are not supported yet.
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-success w-100">
-                        Analyse Agreement
-                    </button>
-
-                </form>
+<section class="tl-upload-card mb-4" aria-labelledby="tl-upload-title">
+    <form action="/analysis/start" method="POST" enctype="multipart/form-data">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg></span>
+            <div>
+                <h2 class="h4 mb-0" id="tl-upload-title">Choose a PDF or Word file</h2>
+                <p class="text-muted mb-0">Supported formats: PDF and DOCX. Maximum file size: 3 MB.</p>
             </div>
         </div>
 
-        <div class="alert alert-light border">
-
-            <h6 class="fw-bold">
-                Important Notice
-            </h6>
-
-            <p class="small mb-2">
-                Tor Lawyer is in development. Its analysis is AI assistance
-                based on legal sources that are pending legal review; it is
-                not legal advice.
-            </p>
-
-            <p class="small mb-0">
-                Please use fictional or non-confidential agreements for
-                testing. Tor Lawyer is not a substitute for advice from a
-                licensed lawyer.
-            </p>
-
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label for="uploadAgreementType" class="form-label">Agreement Type</label>
+                <select id="uploadAgreementType" name="agreement_type" class="form-select" required>
+                    <option value="house_rent">House Rent</option>
+                    <option value="employment">Employment</option>
+                    <option value="service">Service / Freelance</option>
+                </select>
+            </div>
+            <div class="col-md-7">
+                <label for="agreementDocument" class="form-label">Select Document</label>
+                <input type="file" id="agreementDocument" name="document" class="form-control"
+                       accept=".pdf,.docx" required>
+                <div class="form-text">Scanned PDFs that need OCR are not supported yet.</div>
+            </div>
         </div>
 
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4 tl-arrow">Review Agreement</button>
+    </form>
+</section>
+
+<section aria-label="How it works" class="mb-4">
+    <div class="tl-steps">
+        <div class="tl-step-tile tl-lift">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg></span>
+            <div><strong>Upload</strong><br><span class="text-muted">Your agreement as PDF or Word.</span></div>
+        </div>
+        <div class="tl-step-tile tl-lift">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg></span>
+            <div><strong>AI checks each clause</strong><br><span class="text-muted">From your side of the agreement.</span></div>
+        </div>
+        <div class="tl-step-tile tl-lift">
+            <span class="tl-icon-tile"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-report"></use></svg></span>
+            <div><strong>Clear report</strong><br><span class="text-muted">Red, yellow and green flags in plain words.</span></div>
+        </div>
     </div>
-</div>
+</section>
+
+<section class="d-flex justify-content-between flex-wrap gap-3 align-items-start">
+    <div class="alert alert-light mb-0 flex-grow-1">
+        <h2 class="h6 mb-1">Important notice</h2>
+        <p class="small mb-1">{{ APP_NAME }} is in development. Its analysis is AI assistance based on
+            legal sources that are pending legal review; it is not legal advice.</p>
+        <p class="small mb-0">Please use fictional or non-confidential agreements for testing.
+            {{ APP_NAME }} is not a substitute for advice from a licensed lawyer.</p>
+    </div>
+    <a href="/admin/laws" class="btn btn-outline-dark">Manage Legal Sources (Admin)</a>
+</section>
 
 {% endblock %}

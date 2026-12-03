@@ -1,66 +1,62 @@
+{% set verdict_icons = {"consult": "i-scale", "high": "i-octagon", "changes": "i-alert", "fine": "i-shield"} %}
 {% if verdict %}
-<section class="la-verdict la-verdict-{{ verdict.level }} mb-3" aria-label="Overall verdict">
-    <p class="la-verdict-label mb-1">Overall: <strong>{{ verdict.label }}</strong></p>
-    <p class="la-verdict-reason mb-1">{{ verdict.reason }}</p>
-    <p class="la-verdict-disclaimer small mb-0">{{ verdict.disclaimer }}</p>
+<section class="la-verdict la-verdict-{{ verdict.level }} mb-4 tl-fade-in" aria-label="Overall verdict">
+    <span class="tl-icon-tile tl-icon-tile-lg"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#{{ verdict_icons.get(verdict.level, 'i-scale') }}"></use></svg></span>
+    <div>
+        <p class="la-verdict-label">Overall: <strong>{{ verdict.label }}</strong></p>
+        <p class="la-verdict-reason">{{ verdict.reason }}</p>
+        <p class="la-verdict-disclaimer small">{{ verdict.disclaimer }}</p>
+    </div>
 </section>
 {% endif %}
 
-<section class="card p-4 mb-4 la-summary" aria-labelledby="la-summary-title">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-        <h3 class="h5 mb-0" id="la-summary-title">{{ "Overall summary" if overall_summary else agreement.title }}</h3>
+<section class="tl-card la-summary mb-4" aria-labelledby="la-summary-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h4 mb-0" id="la-summary-title">{{ "Overall summary" if overall_summary else agreement.title }}</h2>
         {% if agreement_summary %}
-        <a class="btn btn-sm btn-outline-primary la-summary-button" href="#la-agreement-summary"
-           onclick="document.getElementById('la-agreement-summary').open = true;">See agreement summary</a>
+        <a class="btn btn-outline-primary la-summary-button" href="#la-agreement-summary"
+           onclick="document.getElementById('la-agreement-summary').open = true;">
+            <svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg>
+            See agreement summary
+        </a>
         {% endif %}
     </div>
 
     {% if overall_summary %}
-    <p class="mt-2 mb-0 la-overall-summary">{{ overall_summary }}</p>
+    <p class="mt-3 mb-0 la-overall-summary">{{ overall_summary }}</p>
     {% endif %}
 
-    <p class="small text-muted mt-2 mb-0 la-demo-notice">{{ demo_notice }}</p>
+    <p class="small mt-3 mb-0 la-demo-notice">{{ demo_notice }}</p>
 
     {% if agreement_summary %}
-    <details class="mt-3 la-agreement-summary" id="la-agreement-summary">
-        <summary class="fw-semibold">Agreement summary</summary>
-        <dl class="row mt-3 mb-0 la-summary-list">
-            <dt class="col-sm-5 col-md-4">Agreement type</dt>
-            <dd class="col-sm-7 col-md-8">{{ agreement_summary.agreement_type }}</dd>
-
-            <dt class="col-sm-5 col-md-4">Language</dt>
-            <dd class="col-sm-7 col-md-8">{{ agreement_summary.language }}</dd>
-
-            <dt class="col-sm-5 col-md-4">Country / jurisdiction</dt>
-            <dd class="col-sm-7 col-md-8">{{ agreement.jurisdiction }}</dd>
-
-            <dt class="col-sm-5 col-md-4">You are</dt>
-            <dd class="col-sm-7 col-md-8">{{ agreement_summary.you_are }}</dd>
-
-            <dt class="col-sm-5 col-md-4">Parties</dt>
-            <dd class="col-sm-7 col-md-8">
+    <details class="mt-4 la-agreement-summary" id="la-agreement-summary">
+        <summary><span class="tl-ribbon">Agreement summary</span></summary>
+        <table class="tl-table mt-2 mb-3">
+            <tr><th scope="row">Agreement type</th><td>{{ agreement_summary.agreement_type }}</td></tr>
+            <tr><th scope="row">Language</th><td>{{ agreement_summary.language }}</td></tr>
+            <tr><th scope="row">Country / jurisdiction</th><td>{{ agreement.jurisdiction }}</td></tr>
+            <tr><th scope="row">You are</th><td>{{ agreement_summary.you_are }}</td></tr>
+            <tr><th scope="row">Parties</th><td>
                 {% for party in agreement_summary.parties %}
                 <div class="mb-1">{{ party.short }}
                     {% if party.full != party.short %}
-                    <details class="d-inline small"><summary class="text-muted">Full details</summary>{{ party.full }}</details>
+                    <details class="d-inline small la-full-details"><summary>Full details</summary>{{ party.full }}</details>
                     {% endif %}
                 </div>
                 {% else %}<span class="text-muted">No parties identified.</span>{% endfor %}
-            </dd>
+            </td></tr>
+            <tr><th scope="row">Clauses found</th><td>{{ agreement.total_clauses }}</td></tr>
+        </table>
 
-            <dt class="col-sm-5 col-md-4">Clauses found</dt>
-            <dd class="col-sm-7 col-md-8">{{ agreement.total_clauses }}</dd>
-        </dl>
-
-        <h4 class="h6 mt-3">Clauses (exact text)</h4>
-        <ol class="small la-summary-clauses">
+        <h3 class="h5 mt-3">Clauses (exact text)</h3>
+        <ol class="la-clause-cards">
             {% for clause in agreement_summary.clauses %}
-            <li class="mb-2"><strong>{{ clause.title }}</strong><br>{{ clause.text }}</li>
+            <li class="la-clause-card"><h4>{{ clause.title }}</h4><p>{{ clause.text }}</p></li>
             {% endfor %}
         </ol>
 
         {% if agreement_summary.questions %}
-        <h4 class="h6 mt-3">Questions you may want to check (for information)</h4>
+        <h3 class="h6 mt-3">Questions you may want to check (for information)</h3>
         <ul class="small mb-0">
             {% for question in agreement_summary.questions %}<li>{{ question }}</li>{% endfor %}
         </ul>
