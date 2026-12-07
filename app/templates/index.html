@@ -42,4 +42,17 @@
 <p class="mb-1">Upload your agreement → tell us which side you are on → get a clear red, yellow and green report.</p>
 <p class="small text-muted mb-0">AI assistance based on legal sources pending legal review — not legal advice.</p>
 
+{# Admin entry point: shown only when the admin portal is enabled
+   (TOR_LAW_ADMIN_ENABLED). Read from the app's settings, so the home
+   route needs no change. #}
+{% if request.app.state.security_settings.admin_enabled %}
+<section class="tl-admin-entry mt-5 pt-4 border-top" aria-labelledby="tl-admin-entry-title">
+    <h2 class="h6 mb-1" id="tl-admin-entry-title">For administrators</h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <p class="small text-muted mb-0">Upload and manage the Bangladesh law documents used for reviews (admin login required).</p>
+        <a href="/admin/laws" class="btn btn-outline-primary tl-arrow">Manage legal sources</a>
+    </div>
+</section>
+{% endif %}
+
 {% endblock %}

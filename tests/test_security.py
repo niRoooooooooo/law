@@ -108,9 +108,10 @@ def test_public_preview_open_without_auth():
     assert response.status_code == 200
 
 
-def test_legal_sources_button_still_on_review_page():
-    response = make_client().get("/review")
-    assert 'href="/admin/laws"' in response.text
+def test_legal_sources_button_moved_to_home_page():
+    # The admin link is on the home page (admin enabled), not on /review
+    assert 'href="/admin/laws"' not in make_client().get("/review").text
+    assert 'href="/admin/laws"' in make_client().get("/").text
 
 
 # ------------------------------------------
