@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}{{ info.name }} agreement · {{ APP_NAME }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ static_url('css/drafting.css') }}">
+{% endblock %}
+
+{#- One input. `name` is the full dotted path; `value` the current value. -#}
+{% macro field(f, name, value) %}
+{% set fid = "f-" ~ name|replace(".", "-") %}
+<div class="col-md-{{ f.width }} dr-field"
+     {% if f.show_if %}data-show-if="{{ f.show_if[0] }}" data-show-value="{{ f.show_if[1] }}"{% endif %}>
+    {% if f.kind == "check" %}
+    <div class="form-check form-switch dr-check">
+        <input class="form-check-input" type="checkbox" role="switch" id="{{ fid }}" name="{{ name }}"
+               data-kind="check" {% if value %}checked{% endif %}>
+        <label class="form-check-label" for="{{ fid }}">{{ f.label }}</label>
+    </div>
+    {% else %}
+    <label class="form-label" for="{{ fid }}">{{ f.label }}{% if f.required %} <span class="dr-req" title="Required">*</span>{% endif %}</label>
+    {% if f.kind == "select" %}
+    <select class="form-select" id="{{ fid }}" name="{{ name }}" {% if f.required %}required{% endif %}
+            {% if f.help %}aria-describedby="{{ fid }}-help"{% endif %}>
+        {% for option_value, option_label in f.options %}
+        <option value="{{ option_value }}" {% if option_value == value|string %}selected{% endif %}>{{ option_label }}</option>
+        {% endfor %}
+    </select>
+    {% elif f.kind == "textarea" %}
+    <textarea class="form-control" id="{{ fid }}" name="{{ name }}" rows="2" maxlength="1000"
+              {% if f.required %}required{% endif %} {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+              {% if f.help %}aria-describedby="{{ fid }}-help"{% endif %}>{{ value }}</textarea>
+    {% elif f.kind == "int" %}
+    <input class="form-control" type="number" inputmode="numeric" step="1" id="{{ fid }}" name="{{ name }}"
+           value="{{ value }}" {% if f.min is not none %}min="{{ f.min }}"{% endif %} {% if f.max is not none %}max="{{ f.max }}"{% endif %}
+           {% if f.required %}required{% endif %} {% if f.help %}aria-describedby="{{ fid }}-help"{% endif %}>
+    {% elif f.kind == "money" %}
+    <input class="form-control" type="text" inputmode="decimal" id="{{ fid }}" name="{{ name }}" value="{{ value }}"
+           pattern="[0-9][0-9,]*(\.[0-9]{1,2})?" data-kind="money" placeholder="{{ f.placeholder or 'e.g. 7,000' }}"
+           {% if f.required %}required{% endif %} {% if f.help %}aria-describedby="{{ fid }}-help"{% endif %}>
+    {% elif f.kind == "date" %}
+    <input class="form-control" type="date" id="{{ fid }}" name="{{ name }}" value="{{ value }}"
+           {% if f.required %}required{% endif %} {% if f.help %}aria-describedby="{{ fid }}-help"{% endif %}>
+    {% else %}
+    <input class="form-control" type="text" id="{{ fid }}" name="{{ name }}" value="{{ value }}" maxlength="200"
+           {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+           {% if f.required %}required{% endif %} {% if f.help %}aria-describedby="{{ fid }}-help"{% endif %}>
+    {% endif %}
+    <div class="invalid-feedback" data-error-for="{{ name }}"></div>
+    {% if f.help %}<div class="form-text" id="{{ fid }}-help">{{ f.help }}</div>{% endif %}
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro value_of(f, name) -%}
+{%- if data is none -%}{{ f.default }}{%- else -%}{{ get_value(data, name, "") }}{%- endif -%}
+{%- endmacro %}
+
+{% macro check_value(f, name) -%}
+{%- if data is none -%}{{ "1" if f.default else "" }}{%- else -%}{{ "1" if get_value(data, name, False) else "" }}{%- endif -%}
+{%- endmacro %}
+
+{% macro plain_field(f, name) %}
+{% if f.kind == "check" %}
+{{ field(f, name, check_value(f, name)) }}
+{% else %}
+{{ field(f, name, value_of(f, name)) }}
+{% endif %}
+{% endmacro %}
+
+{% macro group_item(g, index, item) %}
+<div class="dr-group-item" data-group-item>
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <h3 class="h6 mb-0 dr-group-title">{{ g.label }} <span data-item-number>{{ index + 1 if index is number else "" }}</span></h3>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-remove-item>Remove</button>
+    </div>
+    <div class="row g-3">
+        {% for f in g.fields %}
+        {% set name = g.name ~ "." ~ index ~ "." ~ f.name %}
+        {% set raw = item.get(f.name) if item else none %}
+        {{ field(f, name, (f.default if item is none else (raw if raw is not none else ""))) }}
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+{% set step = 2 %}
+{% include "drafting/_steps.html" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">{{ info.name }} agreement</h1>
+        <p class="text-muted mb-0">Fields marked <span class="dr-req">*</span> are required. Sensible defaults are filled in and can be changed.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/create-agreement">Change type</a>
+</div>
+
+<div class="row g-4">
+    <aside class="col-lg-3">
+        <nav class="dr-progress tl-card" aria-label="Form sections">
+            <p class="dr-progress-head">Sections</p>
+            <ol class="list-unstyled mb-0">
+                {% for s in sections %}
+                <li><a href="#sec-{{ s.id }}" data-progress-for="sec-{{ s.id }}"><span class="dr-dot" aria-hidden="true"></span>{{ s.title }}</a></li>
+                {% endfor %}
+            </ol>
+            <div class="dr-progress-bar" aria-hidden="true"><span id="drProgressFill"></span></div>
+            <p class="small text-muted mb-0 mt-2" id="drProgressText" aria-live="polite"></p>
+        </nav>
+    </aside>
+
+    <div class="col-lg-9">
+        <form id="drForm" novalidate data-type="{{ info.key }}" data-draft-id="{{ draft_id or '' }}">
+            {% for s in sections %}
+            <section class="dr-section tl-card" id="sec-{{ s.id }}" data-section aria-labelledby="sec-{{ s.id }}-title">
+                <h2 class="tl-ribbon tl-ribbon-sm" id="sec-{{ s.id }}-title">{{ s.title }}</h2>
+                {% if s.help %}<p class="text-muted small mt-2 mb-0">{{ s.help }}</p>{% endif %}
+                <div class="row g-3 mt-1">
+                {% for item in s.items %}
+                    {% if item == PARTY %}
+                        {% for f in party_fields(s.id) %}{{ plain_field(f, f.name) }}{% endfor %}
+                    {% elif item == EMPLOYER %}
+                        {% for f in employer_fields(s.id) %}{{ plain_field(f, f.name) }}{% endfor %}
+                    {% elif item == CONDITIONS %}
+                        <div class="col-12">
+                            <fieldset class="dr-switches">
+                                <legend class="form-label">Optional conditions</legend>
+                                {% for cid, label in info.optional.items() %}
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="inc-{{ cid }}"
+                                           name="include.{{ cid }}" data-kind="check" {% if include.get(cid, True) %}checked{% endif %}>
+                                    <label class="form-check-label" for="inc-{{ cid }}">{{ label }}</label>
+                                </div>
+                                {% endfor %}
+                            </fieldset>
+                        </div>
+                    {% else %}
+                        {% if item.fields is defined %}
+                        {% set items = (get_value(data, item.name, []) if data is not none else []) or [none] * item.min_items %}
+                        <div class="col-12 dr-group" data-group="{{ item.name }}" data-min="{{ item.min_items }}">
+                            {% if item.help %}<p class="text-muted small mb-2">{{ item.help }}</p>{% endif %}
+                            <div class="dr-group-items" data-group-items>
+                                {% for entry in items %}{{ group_item(item, loop.index0, entry) }}{% endfor %}
+                            </div>
+                            <template data-group-template>{{ group_item(item, "__i__", none) }}</template>
+                            <div class="invalid-feedback d-block" data-error-for="{{ item.name }}"></div>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2" data-add-item>+ {{ item.add_label }}</button>
+                        </div>
+                        {% else %}
+                        {{ plain_field(item, item.name) }}
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+                </div>
+            </section>
+            {% endfor %}
+
+            <div class="alert alert-danger d-none" id="drFormError" role="alert" tabindex="-1"></div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="submit" class="btn btn-primary btn-lg tl-arrow" id="drSubmit">Preview agreement</button>
+                {% if draft_id %}<a class="btn btn-outline-primary" href="/create-agreement/drafts/{{ draft_id }}">Back to preview without saving</a>{% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ static_url('js/drafting.js') }}" defer></script>
+{% endblock %}

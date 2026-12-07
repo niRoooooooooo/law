@@ -1,0 +1,94 @@
+{#- HOUSE RENT AGREEMENT. Structure and wording style follow the
+    house-rent sample. Changes from the sample: extension needs WRITTEN
+    consent; advance rent is adjusted or returned within N days after the
+    tenant leaves; the owner gives a signed receipt for every payment;
+    major / structural repairs are the owner's responsibility. -#}
+{% set p = f.property %}
+{% set pay = f.payment %}
+@title HOUSE RENT AGREEMENT
+@para This Rent Agreement is made on this {{ f.details.agreement_date|date_long|b }} by
+{{ f.first_party|party }}. Herein after called the Lessor / Owner, Party of the First part
+@center AND
+@para {{ f.second_party|party }} called Lessee/Tenant, Party of the Second Part.
+@para That the expression of the term, Lessor/Owner and the Lessee/Tenant shall mean and include
+their legal heirs, successors, assigns, representatives etc.
+@para Whereas the Lessor/Owner is the owner and in possession of the property No: {{ p.address|nodot|b }}
+and has agreed to let out the apartment of {{ p.floor|b }}
+{%- if p.flat_no %}, Apartment No: {{ p.flat_no|b }}{% endif %} on said property, to the Lessee/Tenant
+and the Lessee/Tenant has agreed to take the property on the rent of {{ pay.monthly_rent|money|b }}
+per month.
+@heading Conditions of the Rent agreement
+@conditions main
+@condition rent
+That the Tenant/Lessee shall pay the monthly rent of {{ pay.monthly_rent|money|b }} per month,
+{% if pay.utilities == "excluded" %}excluding{% else %}including{% endif %} electricity, water and gas
+charges, on or before the {{ pay.due_day|ordinal_day }} day of each month.
+@condition receipt
+That the Owner/Lessor shall give the Tenant/Lessee a signed receipt for every rent payment received.
+@condition subletting
+That the Tenant/Lessee shall not sub-let any part of the above said demised premises to anyone else
+under any circumstances without the written consent of the Owner/Lessor.
+@condition bylaws
+That the Tenant/Lessee shall abide by all the bye-laws, rules and regulations of the local
+authorities in respect of the demised premises and shall not do any illegal activities in the said
+demised premises.
+@condition term
+That this Lease is granted for a period of {{ p.term_months|months }} only commencing from
+{{ p.start_date|date_short|b }} and this lease can be extended further by both the parties with their
+mutual written consent
+{% if p.extension == "market" %}
+on the basis of the prevailing rental value in the market.
+{% else %}
+on the same rent and conditions.
+{% endif %}
+{% if pay.utilities == "excluded" %}
+@condition utilities
+{% if pay.utilities_charge == "meter" %}
+That the Tenant/Lessee shall pay the electricity, water and gas charges to the Owner/Lessor as per the
+proportionate consumption of the meter.
+{% else %}
+That the Tenant/Lessee shall pay a fixed amount of {{ pay.utilities_fixed_amount|money|b }} per month
+to the Owner/Lessor for electricity, water and gas charges, together with the monthly rent.
+{% endif %}
+{% endif %}
+@condition alterations
+That the Tenant/Lessee shall not make any addition or alteration in the said premises without the
+written consent of the Owner/Lessor.
+@condition cleanliness
+That the Tenant/Lessee shall keep the said premises in clean & hygienic condition and shall not do
+or cause to be done any act which may be a nuisance to others.
+@condition minor_repairs
+That the Tenant/Lessee shall carry out all day to day minor repairs at his/her own cost.
+@condition major_repairs
+That all major and structural repairs of the said premises shall be the responsibility of the
+Owner/Lessor and shall be done at the Owner/Lessor's own cost.
+@condition notice
+That this Agreement may be terminated before the expiry of this tenancy period by serving
+{{ f.terms.notice_months|months }} prior written notice by either party for this intention.
+@condition hazardous
+That the Tenant/Lessee shall not store/keep any offensive, dangerous, explosive or highly
+inflammable articles in the said premises and shall not use the same for any unlawful activities.
+{% if pay.advance_months > 0 %}
+@condition advance
+That the Tenant/Lessee shall pay {{ pay.advance_months|months }} advance rent of
+{{ (pay.monthly_rent * pay.advance_months)|money|b }} to the Owner/Lessor.
+{% if pay.advance_handling == "adjust" %}
+The same shall be adjusted against the monthly rent of the last
+{% if pay.advance_months == 1 %}month{% else %}{{ pay.advance_months|count_words }} months{% endif %} of the tenancy, and any amount not adjusted shall be returned to the Tenant/Lessee within
+{{ pay.advance_return_days|days }} after the Tenant/Lessee leaves the premises.
+{% else %}
+The same shall be returned in full to the Tenant/Lessee within {{ pay.advance_return_days|days }}
+after the Tenant/Lessee leaves the premises and hands over vacant possession.
+{% endif %}
+{% endif %}
+@condition understood
+That both the parties have read over and understood all the contents of this agreement and have
+signed the same without any force or pressure from any side.
+@closing
+@para In WITNESS WHEREOF the Lessor/Owner and the Tenant/Lessee have hereunto subscribed their hand
+{% if f.details.place %} at {{ f.details.place|nodot }}{% endif %} on {{ f.details.agreement_date|date_short }}.
+@sign-left First Party (Owner):
+{{ f.first_party|name|b }}
+@sign-right Second Party (Tenant):
+{{ f.second_party|name|b }}
+@witnesses

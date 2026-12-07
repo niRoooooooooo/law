@@ -1,0 +1,109 @@
+{#- MONTHLY CAR RENT AGREEMENT. Structure follows the car-rent sample.
+    Change from the sample: "the second party has to accept any decision
+    the first party takes" is replaced with a fair process (written notice
+    and N days to fix documents / servicing before any action), and who
+    pays for repairs, fuel and insurance is stated from the form. -#}
+{% set t = f.terms %}
+{% set owner = "second party" if t.direction == "second_to_first" else "first party" %}
+{% set renter = "first party" if t.direction == "second_to_first" else "second party" %}
+{% set who = {"owner": owner, "renter": renter} %}
+{% set several = f.vehicles|length > 1 %}
+@title MONTHLY CAR RENT AGREEMENT
+@para This Rent Agreement was made on the {{ f.details.agreement_date|date_long|b }} by
+{{ f.first_party|party }}.
+@right (First party)
+@center AND
+@para {{ f.second_party|party }}.
+@right (Second Party)
+{% for v in f.vehicles %}
+@subheading Details of the vehicle {{ "%02d"|format(loop.index) }} :
+@item Cars registration number : {{ v.registration_number|b }}
+@item Color : {{ v.colour }}
+@item Model : {{ v.model_year }}
+@item Fuel type : {{ v.fuel_type }}
+@item Brand : {{ v.brand }}
+@item Engine number : {{ v.engine_number }}
+@item Chassis number : {{ v.chassis_number }}
+{% endfor %}
+@para The {% if several %}vehicles have{% else %}vehicle has{% endif %} been leased from the {{ owner }}
+to the {{ renter }} on a monthly basis according to the conditions given below:
+@heading Conditions of rent:
+@conditions rent
+{% for v in f.vehicles %}
+{% if v.used_by or v.zone %}
+@condition use_{{ loop.index }}
+The rented vehicle {{ v.registration_number|b }} will be used
+{% if v.used_by %} by {{ v.used_by|nodot }}{% endif %}{% if v.zone %} in {{ v.zone|nodot }}{% endif %}.
+{% endif %}
+{% endfor %}
+@condition payment
+{% if f.payment.method == "bank" %}
+The {{ renter }} will pay the monthly rented amount in the {{ owner }}'s bank account
+{%- if f.payment.account_number or f.payment.bank_name %} given below{% endif %}.
+{% elif f.payment.method == "cash" %}
+The {{ renter }} will pay the monthly rented amount to the {{ owner }} in cash against a signed money
+receipt.
+{% else %}
+The {{ renter }} will pay the monthly rented amount to the {{ owner }} through mobile banking, and the
+{{ owner }} will confirm each payment in writing.
+{% endif %}
+{% set pay = f.payment %}
+{% if pay.method == "bank" and (pay.account_name or pay.account_number or pay.routing_number or pay.bank_name) %}
+@heading Bank details:
+{% if pay.account_name %}
+@item Account name : {{ pay.account_name }}
+{% endif %}
+{% if pay.account_number %}
+@item Account number : {{ pay.account_number }}
+{% endif %}
+{% if pay.routing_number %}
+@item Routing number : {{ pay.routing_number }}
+{% endif %}
+{% if pay.bank_name %}
+@item Bank name : {{ pay.bank_name }}
+{% endif %}
+{% endif %}
+@heading Conditions of service:
+@conditions service
+@condition driver
+If the driver changes, the {{ owner }} has to inform the admin department of the {{ renter }}
+immediately and provide the new driver's NID and Driving License.
+@condition documents
+The {% if several %}vehicles'{% else %}vehicle's{% endif %} documents need to be up to date and the
+{% if several %}vehicles{% else %}vehicle{% endif %} need to be serviced regularly. If not, the
+{{ renter }} will give the {{ owner }} a written notice, and the {{ owner }} will have
+{{ t.fix_days|days }} from that notice to update the documents or complete the servicing before
+any action is taken.
+@condition accident
+If any accident or damage happens to the {% if several %}vehicles{% else %}vehicle{% endif %}, the
+{{ renter }} will not be responsible.
+@condition replacement
+If the {% if several %}vehicles are{% else %}vehicle is{% endif %} not available for the duty the
+{{ owner }} has to provide replacement.
+@condition repairs
+The cost of repairs and maintenance of the {% if several %}vehicles{% else %}vehicle{% endif %} will be
+borne by the {{ who[t.repairs_by] }}.
+@condition fuel
+The cost of fuel will be borne by the {{ who[t.fuel_by] }}
+{%- if tables.rent_chart and fuel_in_chart %} as per the rates given in the Rent Chart{% endif %}.
+@condition insurance
+The insurance of the {% if several %}vehicles{% else %}vehicle{% endif %} will be kept up to date and
+paid for by the {{ who[t.insurance_by] }}.
+@condition cancel
+Any party can cancel the agreement with a written notice. However, it needs to be informed
+{{ t.notice_days|days }} prior.
+@condition validity
+This agreement will be valid till {{ t.valid_until|date_long|b }}.
+{% if tables.rent_chart %}
+@center Rent Chart
+@table rent_chart
+{% endif %}
+@closing
+@para In WITNESS WHEREOF the First party and the Second party have signed the agreement with sound
+health and sound mental condition. In presence of witness mentioned below on the date
+{{ f.details.agreement_date|date_short }}{% if f.details.place %} at {{ f.details.place|nodot }}{% endif %}.
+@sign-left First Party :
+{{ f.first_party|name|b }}
+@sign-right Second Party :
+{{ f.second_party|name|b }}
+@witnesses

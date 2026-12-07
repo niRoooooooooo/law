@@ -1,0 +1,9 @@
+{# Step indicator for the Create agreement pages. `step` = 1..4 #}
+<ol class="dr-steps" aria-label="Steps">
+    {% for label in ["Choose type", "Fill in the form", "Preview and edit", "Download PDF"] %}
+    <li class="dr-step {% if loop.index < step %}is-done{% elif loop.index == step %}is-current{% endif %}"
+        {% if loop.index == step %}aria-current="step"{% endif %}>
+        <span class="dr-step-num">{{ loop.index }}</span> {{ label }}
+    </li>
+    {% endfor %}
+</ol>

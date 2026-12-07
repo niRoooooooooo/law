@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Draft not found · {{ APP_NAME }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ static_url('css/drafting.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="tl-card tl-card-inner p-4 text-center mx-auto dr-narrow">
+    <span class="tl-icon-tile tl-icon-tile-lg mb-3"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-help"></use></svg></span>
+    <h1 class="h3">Not found</h1>
+    <p class="mb-4">{{ message }}</p>
+    <a class="btn btn-primary tl-arrow" href="/create-agreement">Create an agreement</a>
+</section>
+{% endblock %}

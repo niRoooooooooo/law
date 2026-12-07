@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Preview: {{ info.name }} agreement · {{ APP_NAME }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ static_url('css/drafting.css') }}">
+{% endblock %}
+
+{% macro condition_tools(block) %}
+<div class="dr-cond-tools" role="group" aria-label="Condition {{ block.number }} actions">
+    <button type="button" class="dr-tool" data-action="edit" title="Edit this condition">Edit</button>
+    <button type="button" class="dr-tool" data-action="move" data-direction="up" title="Move up" aria-label="Move up">&uarr;</button>
+    <button type="button" class="dr-tool" data-action="move" data-direction="down" title="Move down" aria-label="Move down">&darr;</button>
+    <button type="button" class="dr-tool" data-action="remove" title="Remove from the agreement">Remove</button>
+</div>
+{% endmacro %}
+
+{% macro condition_editor(block) %}
+<div class="dr-editor" hidden>
+    <label class="visually-hidden" for="ed-{{ block.id }}">Condition text</label>
+    <textarea class="form-control" id="ed-{{ block.id }}" rows="4" maxlength="{{ max_condition_chars }}">{{ block.text|draft_plain }}</textarea>
+    <div class="dr-ai-result" hidden aria-live="polite"></div>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+        <button type="button" class="btn btn-primary btn-sm" data-action="save">Save</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-action="cancel">Cancel</button>
+        {% if block.custom %}
+        <button type="button" class="btn btn-outline-primary btn-sm" data-action="improve"
+                title="AI suggests clearer wording; numbers, dates and names are checked by code">Improve wording</button>
+        {% else %}
+        <button type="button" class="btn btn-link btn-sm" data-action="reset">Restore template text</button>
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}
+
+{% macro render_block(index, block) %}
+{% set k = block.kind %}
+{% if k == "title" %}
+<h2 class="dr-doc-title">{{ block.text|draft_html }}</h2>
+{% elif k == "para" %}
+<p class="dr-para">{{ block.text|draft_html }}</p>
+{% elif k == "center" %}
+<p class="dr-center">{{ block.text|draft_html }}</p>
+{% elif k == "right" %}
+<p class="dr-right">{{ block.text|draft_html }}</p>
+{% elif k == "heading" %}
+<p class="dr-heading">{{ block.text|draft_html }}</p>
+{% elif k == "subheading" %}
+<p class="dr-subheading">{{ block.text|draft_html }}</p>
+{% elif k == "list" %}
+<ol class="dr-list">{% for item in block["items"] %}<li>{{ item|draft_html }}</li>{% endfor %}</ol>
+{% elif k == "condition" %}
+<div class="dr-cond" data-cond="{{ block.id }}" data-group="{{ block.group }}" tabindex="-1">
+    <span class="dr-num">{{ block.number }}.</span>
+    <div class="dr-cond-body">
+        <div class="dr-cond-text">{{ block.text|draft_html }}</div>
+        {{ condition_editor(block) }}
+    </div>
+    {{ condition_tools(block) }}
+</div>
+{% elif k == "condition_off" %}
+<div class="dr-cond dr-cond-off" data-cond="{{ block.id }}" data-group="{{ block.group }}">
+    <span class="dr-num" aria-hidden="true">&ndash;</span>
+    <div class="dr-cond-body">
+        <span class="dr-off-label">{{ "Switched off" if block.optional else "Removed" }} (not printed):</span>
+        <span class="dr-cond-text">{{ block.text|draft_html }}</span>
+    </div>
+    <div class="dr-cond-tools dr-tools-visible">
+        <button type="button" class="dr-tool" data-action="include">Include again</button>
+    </div>
+</div>
+{% elif k == "group_end" %}
+<div class="dr-add" data-add-group="{{ block.group }}">
+    <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-open">+ Add condition</button>
+    <div class="dr-editor" hidden>
+        <label class="form-label small" for="add-{{ block.group }}">New condition</label>
+        <textarea class="form-control" id="add-{{ block.group }}" rows="3" maxlength="{{ max_condition_chars }}"
+                  placeholder="e.g. That the Tenant/Lessee shall not keep pets in the premises."></textarea>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <button type="button" class="btn btn-primary btn-sm" data-action="add-save">Add</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-cancel">Cancel</button>
+        </div>
+        <p class="form-text mb-0">After adding, you can use “Improve wording” on it.</p>
+    </div>
+</div>
+{% elif k == "table" %}
+<table class="dr-table">
+    <thead><tr>{% for h in block.header %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in block.rows %}
+        <tr><th scope="row">{{ row[0] }}</th>{% for cell in row[1:] %}<td>{{ cell }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% elif k == "signatures" %}
+<div class="dr-sign">
+    {% for side in ["left", "right"] %}{% set s = block.get(side) %}
+    <div>
+        {% if s %}<p class="mb-0">{{ s.label|draft_html }} {{ s.name|draft_html }}</p>{% endif %}
+        <p class="dr-sign-line">Signature: <span class="dr-line"></span></p>
+    </div>
+    {% endfor %}
+</div>
+{% elif k == "witnesses" %}
+<p class="dr-witness-head">WITNESSES:</p>
+<div class="dr-sign dr-witnesses">
+    {% for name in block.names %}
+    <div>
+        <p class="dr-sign-line">{{ loop.index }}. <span class="dr-line"></span></p>
+        <p class="mb-0">Name: {% if name %}<strong>{{ name }}</strong>{% else %}<span class="dr-line"></span>{% endif %}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% set step = 3 %}
+{% include "drafting/_steps.html" %}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">Preview: {{ info.name }} agreement</h1>
+        <p class="text-muted mb-0">Edit, remove, reorder or add conditions. The PDF uses exactly these pages.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/create-agreement/drafts/{{ draft.id }}/edit">&larr; Back to form</a>
+</div>
+
+<div class="alert alert-warning dr-notice d-flex align-items-start gap-2" role="note">
+    <svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+    <span>{{ notice }}</span>
+</div>
+
+<div class="alert alert-danger d-none" id="drPreviewError" role="alert" tabindex="-1"></div>
+
+<div class="row g-4">
+    <div class="col-xxl-9">
+        <div class="dr-pages" id="drPages" data-draft-id="{{ draft.id }}" style="--dr-stamp: {{ stamp_space_pt }}pt">
+            {% set total = pages|length %}
+            {% for page in pages %}
+            {% set n = loop.index %}
+            <article class="dr-page" aria-label="Page {{ n }} of {{ total }}">
+                <div class="dr-stamp"><span>Stamp paper area (left blank)</span></div>
+                <div class="dr-page-body">
+                    {% if n > 1 %}<p class="dr-page-label">Page/{{ "%02d"|format(n) }}</p>{% endif %}
+                    {% for index, block in page %}{{ render_block(index, block) }}{% endfor %}
+                </div>
+                {% if n < total %}<p class="dr-continued">Continued Page/{{ "%02d"|format(n + 1) }}</p>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+
+    <aside class="col-xxl-3">
+        <div class="dr-actions tl-card tl-card-inner">
+            <h2 class="tl-ribbon tl-ribbon-sm">Step 4: Finish</h2>
+            <p class="small text-muted mt-2">Legal size (8.5 × 14 in), {{ total }} page{{ "s" if total != 1 }}.
+                The top of every page is left blank for the stamp paper.</p>
+            <a class="btn btn-primary btn-lg w-100 tl-arrow mb-2" href="/create-agreement/drafts/{{ draft.id }}/agreement.pdf" download>Download PDF</a>
+            <div id="drDelete">
+                <button type="button" class="btn btn-outline-primary w-100" data-action="delete-open">Delete this draft</button>
+                <div class="dr-confirm mt-2" hidden>
+                    <p class="small mb-2">Delete this draft and all entered details? This cannot be undone.</p>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-danger btn-sm" data-action="delete-confirm">Delete</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-action="delete-cancel">Cancel</button>
+                    </div>
+                </div>
+            </div>
+            <p class="small text-muted mt-3 mb-0">
+                <svg class="tl-icon dr-inline-icon" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>
+                Drafts are deleted automatically a few hours after they are created.
+            </p>
+        </div>
+    </aside>
+</div>
+
+<script src="{{ static_url('js/drafting.js') }}" defer></script>
+{% endblock %}

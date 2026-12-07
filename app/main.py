@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import BASE_DIR, ENV_FILE_LOADED, SecuritySettings
 from app.routes import auth, pages, reviews, documents, intake, legal_sources
 from app.routes import legal_analysis
+from app.routes import drafting
 from app.security import AccessControlMiddleware, AdminSessionStore
 from app.services.ai_limits import ConcurrencyLimiter, RateLimiter
 from app.services.analysis_jobs import IntakeStore, JobStore, analysis_results_dir
@@ -100,6 +101,8 @@ def create_app(settings: SecuritySettings | None = None) -> FastAPI:
     app.include_router(intake.router)
     # Agent 2: analysis jobs and the results page
     app.include_router(legal_analysis.router)
+    # Drafting Agent: Create agreement (independent of the review flow)
+    app.include_router(drafting.router)
 
     # Legal Sources admin: login page, admin page and API.
     # Not registered at all unless explicitly enabled.

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Create an agreement · {{ APP_NAME }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ static_url('css/drafting.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set step = 1 %}
+{% include "drafting/_steps.html" %}
+
+{% if deleted %}
+<div class="alert alert-success" role="status">The draft and all entered details were deleted.</div>
+{% endif %}
+
+<section class="mb-4 tl-fade-in">
+    <h1 class="mb-2">Create an agreement</h1>
+    <p class="tl-tagline mb-1">Choose the type of agreement you want to prepare.</p>
+    <p class="text-muted mb-0">You fill in a guided form; the agreement is written from a fixed,
+        reviewed template and printed on legal-size paper with space left for the stamp paper.</p>
+</section>
+
+<div class="tl-divider" aria-hidden="true"><svg class="tl-flourish"><use href="#i-flourish"></use></svg></div>
+
+<div class="dr-type-grid">
+    {% for t in types %}
+    <a class="dr-type-card tl-card tl-card-inner tl-lift" href="/create-agreement/new/{{ t.key }}">
+        <span class="tl-icon-tile tl-icon-tile-lg"><svg class="tl-icon" aria-hidden="true" focusable="false"><use href="#{{ t.icon }}"></use></svg></span>
+        <span class="dr-type-text">
+            <strong class="dr-type-name">{{ t.name }}</strong>
+            <span class="dr-type-desc">{{ t.description }}</span>
+        </span>
+        <span class="dr-type-go tl-arrow" aria-hidden="true">Start</span>
+    </a>
+    {% endfor %}
+</div>
+
+<p class="text-muted small mt-4 mb-0">
+    <svg class="tl-icon dr-inline-icon" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg>
+    Your entries are stored on this server only while you work on the draft and are deleted
+    automatically after a short time. You can delete a draft at any time.
+</p>
+{% endblock %}

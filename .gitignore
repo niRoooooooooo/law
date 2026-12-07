@@ -44,3 +44,6 @@ data/legal_index/
 
 # Saved Agent 2 results (contain clause text)
 data/analysis_results/
+
+# Drafting Agent drafts (contain NIDs, phone numbers, bank details)
+data/drafts/

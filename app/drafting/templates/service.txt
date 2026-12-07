@@ -1,0 +1,73 @@
+{#- SERVICE AGREEMENT (new, in the samples' style). Client = First Party,
+    Service Provider = Second Party. -#}
+{% set w = f.work %}
+{% set pay = f.payment %}
+{% set t = f.terms %}
+@title SERVICE AGREEMENT
+@para This Service Agreement is made on this {{ f.details.agreement_date|date_long|b }} by
+{{ f.first_party|party }}. Herein after called the Client, Party of the First part
+@center AND
+@para {{ f.second_party|party }} called the Service Provider, Party of the Second Part.
+@para That the expression of the term, Client and the Service Provider shall mean and include their
+legal heirs, successors, assigns, representatives etc.
+@para Whereas the Client wishes to engage the Service Provider for the work described below and the
+Service Provider has agreed to do the work for a total fee of {{ pay.total_fee|money|b }} on the
+conditions given below.
+@heading Conditions of the Service agreement
+@conditions main
+@condition scope
+That the Service Provider shall provide the following services to the Client: {{ w.scope|nodot }}.
+@condition deliverables
+That the Service Provider shall deliver the following: {{ w.deliverables|lettered }}.
+@condition timeline
+That the work shall start on {{ w.start_date|date_long|b }} and all deliverables shall be delivered by
+{{ w.deadline|date_long|b }}.
+@condition fee
+That the Client shall pay the Service Provider a total fee of {{ pay.total_fee|money|b }}
+{% if pay.milestones|length == 1 %}
+({{ pay.milestones[0].description|nodot }}) on or before {{ pay.milestones[0].due|date_long|b }}.
+{% else %}
+in the following instalments:
+{% for m in pay.milestones %}
+({{ "abcdefghijklmnopqrst"[loop.index0] }}) {{ m.description|nodot }}: {{ m.amount|money|b }}, due on
+{{ m.due|date_long }}{{ "." if loop.last else ";" }}
+{% endfor %}
+{% endif %}
+@condition revisions
+That the fee includes {{ w.revisions|count_words }} {% if w.revisions == 1 %}round{% else %}rounds{% endif %} of
+revisions. Any further revision shall be done on terms agreed in writing by both the parties.
+@condition acceptance
+That the Client shall review each deliverable within {{ w.acceptance_days|days }} of receiving it and
+shall either accept it or send the Service Provider a written list of the changes needed. A
+deliverable shall be treated as accepted if the Client gives no written response within that period.
+@condition ownership
+{% if t.ownership == "client_after_payment" %}
+That the ownership of the final work shall pass to the Client after the full fee has been paid. Until
+then, the ownership shall remain with the Service Provider.
+{% else %}
+That the Service Provider shall keep the ownership of the final work, and the Client may use the
+final work for the purpose of this agreement after the full fee has been paid.
+{% endif %}
+{% if t.confidentiality %}
+@condition confidentiality
+That both the parties shall keep confidential all business information received from the other party
+under this agreement and shall not disclose it to anyone without the other party's written consent.
+{% endif %}
+@condition termination
+That either party may terminate this agreement by giving {{ t.termination_days|days }} prior written
+notice to the other party. In that case the Client shall pay the Service Provider for the work done
+up to the date of termination.
+@condition disputes
+That any dispute between the parties about this agreement shall first be settled by discussion
+between the parties.
+@condition understood
+That both the parties have read over and understood all the contents of this agreement and have
+signed the same without any force or pressure from any side.
+@closing
+@para In WITNESS WHEREOF the Client and the Service Provider have hereunto subscribed their hand
+{% if f.details.place %} at {{ f.details.place|nodot }}{% endif %} on {{ f.details.agreement_date|date_short }}.
+@sign-left First Party (Client):
+{{ f.first_party|name|b }}
+@sign-right Second Party (Service Provider):
+{{ f.second_party|name|b }}
+@witnesses

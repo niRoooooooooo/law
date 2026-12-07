@@ -1,0 +1,82 @@
+{#- EMPLOYMENT AGREEMENT (new, in the samples' style). Leave days, notice
+    and salary are exactly what the user entered; nothing is presented as
+    a legal requirement. -#}
+{% set j = f.job %}
+{% set pay = f.payment %}
+{% set t = f.terms %}
+@title EMPLOYMENT AGREEMENT
+@para This Employment Agreement is made on this {{ f.details.agreement_date|date_long|b }} by
+{{ f.first_party|employer }}. Herein after called the Employer, Party of the First part
+@center AND
+@para {{ f.second_party|party }} called the Employee, Party of the Second Part.
+@para That the expression of the term Employer shall mean and include its successors and assigns.
+Whereas the Employer wishes to employ the Employee as {{ j.position|b }} and the Employee has agreed
+to accept the employment on the conditions given below.
+@heading Conditions of the Employment agreement
+@conditions main
+@condition appointment
+That the Employee is appointed as {{ j.position|b }}
+{% if j.department %} in the {{ j.department|nodot }} department{% endif %} and shall join on
+{{ j.joining_date|date_long|b }}. The place of work shall be {{ j.place_of_work|nodot }}.
+{% if j.probation_months %}
+@condition probation
+That the Employee shall be on probation for {{ j.probation_months|months }} from the date of joining.
+On satisfactory completion of the probation period, the Employer shall confirm the appointment in
+writing.
+{% endif %}
+@condition salary
+That the Employer shall pay the Employee a monthly salary of {{ pay.monthly_salary|money|b }} on or
+before the {{ pay.payment_day|ordinal_day }} day of the following month.
+@condition hours
+That the working days shall be {{ j.working_days|nodot }} and the working hours shall be
+{{ j.working_hours|nodot }}.
+@condition overtime
+{% if pay.overtime == "paid" %}
+That any work beyond the agreed working hours, done at the request of the Employer, shall be paid at
+the rate of {{ pay.overtime_rate|money|b }} per hour.
+{% else %}
+That overtime is not applicable to this position.
+{% endif %}
+{% set leave = [] %}
+{% if t.annual_leave_days %}{% set _ = leave.append(t.annual_leave_days|days ~ " of annual leave") %}{% endif %}
+{% if t.casual_leave_days %}{% set _ = leave.append(t.casual_leave_days|days ~ " of casual leave") %}{% endif %}
+{% if t.sick_leave_days %}{% set _ = leave.append(t.sick_leave_days|days ~ " of sick leave") %}{% endif %}
+{% if leave %}
+@condition leave
+That the Employee shall get {% if leave|length == 1 %}{{ leave[0] }}{% else %}{{ leave[:-1]|join(", ") }}
+and {{ leave[-1] }}{% endif %} in each year of service.
+{% endif %}
+@condition duties
+That the Employee shall perform the following main duties: {{ j.duties|lettered }}.
+@condition rules
+That the Employee shall follow the reasonable rules and policies of the Employer that are given to
+the Employee in writing.
+{% if t.confidentiality %}
+@condition confidentiality
+That the Employee shall keep confidential all business information of the Employer received during
+the employment and shall not disclose it to anyone without the written consent of the Employer,
+both during and after the employment.
+{% endif %}
+{% if pay.other_benefits %}
+@condition benefits
+That the Employee shall also receive the following benefits: {{ pay.other_benefits|nodot }}.
+{% endif %}
+@condition notice
+That either party may end this agreement by giving
+{% if t.notice_unit == "months" %}{{ t.notice_value|months }}{% else %}{{ t.notice_value|days }}{% endif %} prior
+written notice to the other party.
+@condition settlement
+That when the employment ends, the Employer shall pay all dues of the Employee for the period worked
+and the Employee shall return all property of the Employer.
+@condition understood
+That both the parties have read over and understood all the contents of this agreement and have
+signed the same without any force or pressure from any side.
+@closing
+@para In WITNESS WHEREOF the Employer and the Employee have hereunto subscribed their hand
+{% if f.details.place %} at {{ f.details.place|nodot }}{% endif %} on {{ f.details.agreement_date|date_short }}.
+@sign-left First Party (Employer):
+{{ (f.first_party.representative_title ~ " " ~ f.first_party.representative_name)|trim|b }},
+{{ f.first_party.representative_designation }}, for {{ f.first_party.company_name }}
+@sign-right Second Party (Employee):
+{{ f.second_party|name|b }}
+@witnesses
