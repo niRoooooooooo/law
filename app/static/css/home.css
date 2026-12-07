@@ -1,0 +1,180 @@
+/*
+ * Home page: title-page hero with the ink drawing, and the "red pen"
+ * example. Colours come only from the theme variables (theme.css).
+ * Fonts are self-hosted (OFL; licences in /static/fonts).
+ */
+
+@font-face {
+    font-family: "Caveat";
+    font-style: normal; font-weight: 500; font-display: swap;
+    src: url("/static/fonts/caveat-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Lora";
+    font-style: normal; font-weight: 400; font-display: swap;
+    src: url("/static/fonts/lora-latin-400-normal.woff2") format("woff2");
+}
+
+/* ---------- Hero (centred, like a law book title page) ---------- */
+.hm-hero {
+    text-align: center;
+    padding: 0.5rem 0 3rem;
+}
+.hm-drawing {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    margin: 0 auto;
+}
+.hm-rule {
+    width: 75%;
+    max-width: 640px;
+    margin: 0.75rem auto 1.4rem;
+    border: 0;
+    border-top: 1px solid var(--tl-gold);
+    opacity: 1;
+}
+.hm-kicker {
+    font-family: "Lora", Georgia, serif;
+    font-size: 12.5px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--tl-ink-soft);
+    margin: 0 0 0.6rem;
+}
+.hm-title {
+    font-family: var(--tl-font-heading);
+    font-weight: 700;
+    font-size: clamp(46px, 7vw, 80px);
+    line-height: 1.05;
+    color: var(--tl-burgundy);
+    margin: 0 0 0.6rem;
+}
+.hm-tagline {
+    font-family: "Lora", Georgia, serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--tl-ink);
+    margin: 0 0 1.75rem;
+}
+.hm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+/* Both hero buttons: same height, padding, radius and font (from .btn-lg) */
+.hm-btn { min-width: 13.5rem; }
+/* Secondary: the theme's cream / burgundy / gold button */
+.hm-btn-secondary {
+    --bs-btn-color: var(--tl-burgundy);
+    --bs-btn-bg: var(--tl-paper);
+    --bs-btn-border-color: var(--tl-gold);
+    --bs-btn-hover-color: var(--tl-burgundy-dark);
+    --bs-btn-hover-bg: var(--tl-parchment-deep);
+    --bs-btn-hover-border-color: var(--tl-gold);
+    --bs-btn-active-color: var(--tl-burgundy-dark);
+    --bs-btn-active-bg: var(--tl-parchment-deep);
+    --bs-btn-active-border-color: var(--tl-gold);
+    --bs-btn-border-width: 1px;
+}
+.hm-disclaimer {
+    font-size: 12px;
+    color: var(--tl-ink-soft);
+    margin: 1.1rem 0 0;
+}
+
+/* ---------- "Red pen" example ---------- */
+.hm-redpen { padding: 1rem 0 2.5rem; }
+.hm-redpen-title {
+    font-family: var(--tl-font-heading);
+    font-weight: 700;
+    color: var(--tl-burgundy);
+    text-align: center;
+    margin: 0 0 1.5rem;
+}
+.hm-paper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 1.75rem;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 2rem 2.25rem;
+    background: var(--tl-paper);
+    background-image: repeating-linear-gradient(transparent 0 31px, var(--tl-sepia-faint) 31px 32px);
+    border: 1px solid var(--tl-gold-light);
+    border-radius: var(--tl-radius-sm);
+    box-shadow: var(--tl-shadow-lift);
+}
+.hm-clause {
+    font-family: "Lora", Georgia, serif;
+    font-size: 1.12rem;
+    line-height: 2;
+    color: var(--tl-ink);
+    margin: 0;
+}
+.hm-circle {
+    position: relative;
+    white-space: nowrap;
+    padding: 0 0.45em;          /* room inside the ink circle */
+}
+.hm-circle-ink {
+    position: absolute;
+    left: -0.3em; top: -0.3em;
+    width: calc(100% + 0.6em);
+    height: calc(100% + 0.6em);
+    overflow: visible;
+    color: var(--tl-risk-red);
+    pointer-events: none;
+}
+.hm-underline {
+    text-decoration-line: underline;
+    text-decoration-color: var(--tl-risk-red);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+    text-decoration-skip-ink: none;
+}
+.hm-note {
+    align-self: center;
+    font-family: "Caveat", "Segoe Print", cursive;
+    font-weight: 500;
+    font-size: 1.55rem;
+    line-height: 1.2;
+    color: var(--tl-risk-red);
+    border-left: 2px solid var(--tl-risk-red);
+    padding-left: 1rem;
+    margin: 0;
+    transform: rotate(-2deg);
+}
+.hm-redpen-caption {
+    font-family: "Lora", Georgia, serif;
+    font-style: italic;
+    text-align: center;
+    color: var(--tl-ink-soft);
+    margin: 1.25rem 0 0;
+}
+
+/* ---------- Gentle fade-in ---------- */
+.hm-fade { animation: hm-fade 500ms ease-out both; }
+.hm-fade-late { animation-delay: 150ms; }
+@keyframes hm-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .hm-fade { animation: none; }
+}
+
+/* ---------- Narrow phones: buttons stack full-width, primary on top ---------- */
+@media (max-width: 479.98px) {
+    .hm-actions { flex-direction: column; align-items: stretch; gap: 12px; }
+    .hm-btn { width: 100%; min-width: 0; }
+}
+
+/* ---------- Mobile: the margin note moves under the clause ---------- */
+@media (max-width: 767.98px) {
+    .hm-hero { padding-bottom: 2rem; }
+    .hm-tagline { font-size: 19px; }
+    .hm-paper { grid-template-columns: 1fr; padding: 1.4rem 1.25rem; gap: 1rem; }
+    .hm-clause { font-size: 1.02rem; }
+    .hm-note { border-left: 0; border-top: 2px solid var(--tl-risk-red); padding: 0.6rem 0 0; transform: rotate(-1deg); }
+}

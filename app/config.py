@@ -23,6 +23,8 @@ ENV_FILE_LOADED = load_dotenv(ENV_FILE)
 # to "Lawyer Buddy" here to rename the app everywhere).
 APP_NAME = "Tor Lawyer"
 APP_TAGLINE = "Understand Before You Sign."
+# Footer credit: the ONE place the team names are set
+APP_TEAM = "niRo, Abdullah Al Mubin and Naima Akter"
 
 # Connect the HTML templates folder
 templates = Jinja2Templates(
@@ -57,6 +59,7 @@ def static_url(path: str) -> str:
 templates.env.globals.update(
     APP_NAME=_BrandText("APP_NAME"),
     APP_TAGLINE=_BrandText("APP_TAGLINE"),
+    APP_TEAM=_BrandText("APP_TEAM"),
     static_url=static_url,
 )
 

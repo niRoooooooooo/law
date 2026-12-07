@@ -1,19 +1,40 @@
 {% extends "base.html" %}
 
+{% block head %}
+<link rel="preload" href="/static/fonts/caveat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ static_url('css/home.css') }}">
+{% endblock %}
+
 {% block content %}
 
-<section class="tl-hero mb-4 tl-fade-in">
-    <div>
-        <h1 class="mb-2">{{ APP_NAME }}</h1>
-        <p class="tl-tagline">{{ APP_TAGLINE }}</p>
-        <p class="mb-3">AI-powered agreement review for Bangladesh. See which clauses could hurt you,
-            what is missing, and what to ask for — before you sign.</p>
-        <a href="/review" class="btn btn-primary btn-lg tl-arrow">Review Agreement</a>
+{# Hero: centred, like the title page of a law book #}
+<section class="hm-hero hm-fade" aria-labelledby="hm-title">
+    <img class="hm-drawing" src="{{ static_url('img/supreme-court-ink.svg') }}"
+         width="620" height="210" alt="Ink drawing of the Supreme Court of Bangladesh">
+    <hr class="hm-rule">
+    <p class="hm-kicker">Agreement Review · Bangladesh</p>
+    <h1 class="hm-title" id="hm-title">{{ APP_NAME }}</h1>
+    <p class="hm-tagline">{{ APP_TAGLINE }}</p>
+    <div class="hm-actions">
+        <a href="/review" class="btn btn-primary btn-lg hm-btn">Review an agreement</a>
+        <a href="/create-agreement" class="btn btn-lg hm-btn hm-btn-secondary">Create an agreement</a>
     </div>
-    {% include "partials/hero_art.html" %}
+    <p class="hm-disclaimer">Independent tool. Not affiliated with any court.</p>
 </section>
 
-<div class="tl-divider" aria-hidden="true"><svg class="tl-flourish"><use href="#i-flourish"></use></svg></div>
+{# "Red pen" example: one fictional clause, marked up #}
+<section class="hm-redpen hm-fade hm-fade-late" aria-labelledby="hm-redpen-title">
+    <h2 class="hm-redpen-title" id="hm-redpen-title">We read the fine print with you</h2>
+    <figure class="hm-paper mb-0">
+        <p class="hm-clause">4. That the Tenant shall pay a security deposit of
+            <span class="hm-circle">BDT 45,000/-<svg class="hm-circle-ink" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M16 5 C42 0 82 1 95 12 C103 21 95 35 68 38 C42 41 10 38 3 26 C-2 15 9 5 34 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>
+            before taking possession, and
+            <span class="hm-underline">the Owner may keep the deposit at the end of the tenancy</span>
+            for any reason.</p>
+        <figcaption class="hm-note">Too high, and no return date. Ask: ‘returned within 30 days.’</figcaption>
+    </figure>
+    <p class="hm-redpen-caption">Every risky clause, marked up and explained in plain words.</p>
+</section>
 
 <h2 class="tl-ribbon">Agreements we review</h2>
 
